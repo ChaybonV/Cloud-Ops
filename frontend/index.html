@@ -25,8 +25,15 @@
         </div>
         <label class="club-picker">
           <span>Club</span>
-          <select id="club"></select>
+          <input id="club" type="text" list="club-options" placeholder="Typ een club, bv. Brugge" autocomplete="off">
         </label>
+        <!--
+          Een datalist geeft suggesties terwijl je typt in een invulveld met list="...".
+          De keuzes vullen we in de JavaScript met de gegevens van de API.
+        -->
+        <datalist id="club-options"></datalist>
+        <datalist id="position-options"></datalist>
+        <datalist id="league-options"></datalist>
       </header>
 
       <!-- De AI-agent: een vraag in gewone taal. -->
@@ -82,8 +89,8 @@
       <!-- Tab 1: de shortlist (personalisatie, met de baseline ernaast). -->
       <section id="tab-shortlist" class="tab-panel">
         <form id="shortlist-filters" class="filters">
-          <label>Positie<select id="position"><option value="">Alle posities</option></select></label>
-          <label>Competitie<select id="league"><option value="">Alle competities</option></select></label>
+          <label>Positie<input id="position" type="text" list="position-options" placeholder="alle posities" autocomplete="off"></label>
+          <label>Competitie<input id="league" type="text" list="league-options" placeholder="alle competities" autocomplete="off"></label>
           <label>Max. leeftijd<input id="max-age" type="number" min="15" max="50" placeholder="bv. 23"></label>
           <label>Max. marktwaarde (mln €)<input id="max-value" type="number" min="0" step="0.5" placeholder="budget club"></label>
           <label>Min. minuten<input id="min-minutes" type="number" min="0" step="100" value="900" placeholder="geen"></label>
@@ -133,7 +140,7 @@
           1,5 keer minder dan de schatting.
         </p>
         <form id="bargain-filters" class="filters">
-          <label>Positie<select id="bargain-position"><option value="">Alle posities</option></select></label>
+          <label>Positie<input id="bargain-position" type="text" list="position-options" placeholder="alle posities" autocomplete="off"></label>
           <label>Max. leeftijd<input id="bargain-age" type="number" min="15" max="50" placeholder="bv. 25"></label>
         </form>
         <div id="bargain-list" class="list"></div>
@@ -192,7 +199,10 @@
       // Elementen uit index.html
       // -------------------------
 
-      const clubSelect = document.querySelector("#club");
+      const clubInput = document.querySelector("#club");
+      const clubOptions = document.querySelector("#club-options");
+      const positionOptions = document.querySelector("#position-options");
+      const leagueOptions = document.querySelector("#league-options");
       const message = document.querySelector("#message");
 
       // Het clubdossier
@@ -218,8 +228,8 @@
 
       // Tab 1: shortlist
       const shortlistFilters = document.querySelector("#shortlist-filters");
-      const positionSelect = document.querySelector("#position");
-      const leagueSelect = document.querySelector("#league");
+      const positionInput = document.querySelector("#position");
+      const leagueInput = document.querySelector("#league");
       const maxAgeInput = document.querySelector("#max-age");
       const maxValueInput = document.querySelector("#max-value");
       const minMinutesInput = document.querySelector("#min-minutes");
@@ -240,7 +250,7 @@
 
       // Tab 3: koopjes
       const bargainFilters = document.querySelector("#bargain-filters");
-      const bargainPosition = document.querySelector("#bargain-position");
+      const bargainPositionInput = document.querySelector("#bargain-position");
       const bargainAge = document.querySelector("#bargain-age");
       const bargainList = document.querySelector("#bargain-list");
 
@@ -264,9 +274,14 @@
       // Het gesprek met de agent, zodat hij een vorige vraag kan verfijnen.
       const agentHistory = [];
 
-      // Uit /api/options: de namen van de posities en de eigenschappen.
+      // Uit /api/options: de namen van de posities, de eigenschappen, de clubs en de competities.
       let positionLabels = {};
       let attributeLabels = {};
+      let clubNames = [];
+      let leagueNames = [];
+
+      // De laatst gekozen geldige club. Terwijl je typt ("Brug…") blijft deze club gebruikt.
+      let currentClub = DEFAULT_CLUB;
 
       // De speler waarvoor we een vervanger zoeken ({ id, name }), of null.
       let replacementPlayer = null;
@@ -300,12 +315,41 @@
         return score.toFixed(1).replace(".", ",");
       }
 
-      // Voegt een keuze toe aan een keuzelijst (<select>).
-      function addOption(select, value, text) {
+      // Voegt een suggestie toe aan een datalist.
+      function addSuggestion(datalist, value) {
         const option = document.createElement("option");
         option.value = value;
-        option.textContent = text;
-        select.append(option);
+        datalist.append(option);
+      }
+
+      // Zet wat er in een positieveld staat om naar de code van de positie.
+      // "Vleugelverdediger" of "FB" -> "FB". Leeg -> "" (alle posities).
+      // Nog aan het typen of onbekend -> null.
+      function positionCode(input) {
+        const text = input.value.trim();
+        if (text === "") {
+          return "";
+        }
+        for (const code in positionLabels) {
+          if (positionLabels[code].toLowerCase() === text.toLowerCase() || code === text.toUpperCase()) {
+            return code;
+          }
+        }
+        return null;
+      }
+
+      // Zet een positiecode in een positieveld, als leesbare naam. Geen code -> leeg veld.
+      function setPosition(input, code) {
+        if (code) {
+          input.value = positionLabels[code];
+        } else {
+          input.value = "";
+        }
+      }
+
+      // Is de competitie leeg of een bestaande competitie? (Nog aan het typen = nee.)
+      function leagueIsValid() {
+        return leagueInput.value === "" || leagueNames.includes(leagueInput.value);
       }
 
       // Toont een melding (laden, fout, niets gevonden). Lege tekst = melding verbergen.
@@ -522,7 +566,7 @@
 
         if (withClub) {
           // encodeURIComponent maakt spaties en tekens zoals ü veilig voor een URL.
-          url = url + "&club=" + encodeURIComponent(clubSelect.value);
+          url = url + "&club=" + encodeURIComponent(currentClub);
           if (agentFocus !== null) {
             url = url + "&focus=" + agentFocus.join(",");
           }
@@ -530,11 +574,11 @@
             url = url + "&formation=" + agentFormation;
           }
         }
-        if (positionSelect.value !== "") {
-          url = url + "&position=" + positionSelect.value;
+        if (positionCode(positionInput)) {
+          url = url + "&position=" + positionCode(positionInput);
         }
-        if (leagueSelect.value !== "") {
-          url = url + "&league=" + encodeURIComponent(leagueSelect.value);
+        if (leagueInput.value !== "") {
+          url = url + "&league=" + encodeURIComponent(leagueInput.value);
         }
         if (maxAgeInput.value !== "") {
           url = url + "&max_age=" + maxAgeInput.value;
@@ -550,6 +594,10 @@
       }
 
       async function loadShortlist() {
+        // Nog aan het typen ("Vleugel…")? Dan wachten tot er een geldige keuze staat.
+        if (positionCode(positionInput) === null || !leagueIsValid()) {
+          return;
+        }
         latestRequest = latestRequest + 1;
         const thisRequest = latestRequest;
         showMessage("Laden… Online kan de eerste keer tot een minuut duren.");
@@ -696,13 +744,17 @@
       // -------------------------
 
       async function loadBargains() {
+        const position = positionCode(bargainPositionInput);
+        if (position === null) {
+          return;
+        }
         latestRequest = latestRequest + 1;
         const thisRequest = latestRequest;
         showMessage("Koopjes zoeken…");
 
-        let url = API_URL + "/api/bargains?limit=" + LIMIT + "&club=" + encodeURIComponent(clubSelect.value);
-        if (bargainPosition.value !== "") {
-          url = url + "&position=" + bargainPosition.value;
+        let url = API_URL + "/api/bargains?limit=" + LIMIT + "&club=" + encodeURIComponent(currentClub);
+        if (position !== "") {
+          url = url + "&position=" + position;
         }
         if (bargainAge.value !== "") {
           url = url + "&max_age=" + bargainAge.value;
@@ -804,7 +856,7 @@
         showMessage("Het algoritme zoekt het beste plan…");
         planButton.disabled = true;
 
-        let url = API_URL + "/api/transfer-plan?club=" + encodeURIComponent(clubSelect.value) +
+        let url = API_URL + "/api/transfer-plan?club=" + encodeURIComponent(currentClub) +
           "&positions=" + positions.join(",") + "&budget=" + millionsToEuros(planBudget);
         if (planAge.value !== "") {
           url = url + "&max_age=" + planAge.value;
@@ -893,12 +945,12 @@
 
       // De filters die nu op het dashboard staan, zoals de agent ze verwacht.
       function currentFilters() {
-        const filters = { club: clubSelect.value, tab: activeTab, focus: agentFocus, formation: agentFormation };
-        if (positionSelect.value !== "") {
-          filters.position = positionSelect.value;
+        const filters = { club: currentClub, tab: activeTab, focus: agentFocus, formation: agentFormation };
+        if (positionCode(positionInput)) {
+          filters.position = positionCode(positionInput);
         }
-        if (leagueSelect.value !== "") {
-          filters.league = leagueSelect.value;
+        if (leagueInput.value !== "" && leagueIsValid()) {
+          filters.league = leagueInput.value;
         }
         if (maxAgeInput.value !== "") {
           filters.max_age = Number(maxAgeInput.value);
@@ -930,12 +982,13 @@
       // Na het antwoord van de agent: de juiste tab openen met de argumenten die hij koos.
       function applyAgentChoice(tool, args) {
         if (args.club) {
-          clubSelect.value = args.club;
+          clubInput.value = args.club;
+          currentClub = args.club;
         }
 
         if (tool === "zoek_spelers") {
-          positionSelect.value = args.position || "";
-          leagueSelect.value = args.league || "";
+          setPosition(positionInput, args.position);
+          leagueInput.value = args.league || "";
           setNumber(maxAgeInput, args.max_age);
           setMillions(maxValueInput, args.max_market_value);
           setNumber(minMinutesInput, args.min_minutes);
@@ -956,7 +1009,7 @@
           replacementSearch.value = args.player_name;
           openTab("replacement");
         } else if (tool === "zoek_koopjes") {
-          bargainPosition.value = args.position || "";
+          setPosition(bargainPositionInput, args.position);
           setNumber(bargainAge, args.max_age);
           openTab("bargains");
         } else if (tool === "maak_transferplan") {
@@ -1054,15 +1107,17 @@
         const options = await fetchJson(API_URL + "/api/options");
         positionLabels = options.positions;
         attributeLabels = options.attributes;
+        clubNames = options.clubs;
+        leagueNames = options.leagues;
 
+        // De suggesties voor de invulvelden.
         for (const club of options.clubs) {
-          addOption(clubSelect, club, club);
+          addSuggestion(clubOptions, club);
         }
-        clubSelect.value = DEFAULT_CLUB;
+        clubInput.value = DEFAULT_CLUB;
 
         for (const code in options.positions) {
-          addOption(positionSelect, code, options.positions[code]);
-          addOption(bargainPosition, code, options.positions[code]);
+          addSuggestion(positionOptions, options.positions[code]);
 
           // Een vinkje per positie voor het transferplan.
           const label = document.createElement("label");
@@ -1077,7 +1132,7 @@
         }
 
         for (const league of options.leagues) {
-          addOption(leagueSelect, league, league);
+          addSuggestion(leagueOptions, league);
         }
 
         if (!options.agent_available) {
@@ -1097,8 +1152,29 @@
         loadShortlist();
       }
 
+      // Een club kiezen: pas laden als de getypte naam een bestaande club is.
+      function chooseClub() {
+        if (clubNames.includes(clubInput.value)) {
+          currentClub = clubInput.value;
+          loadActiveTab();
+        }
+      }
+
+      // Het veld verlaten met een onvolledige naam: terug naar de laatst gekozen club.
+      function restoreClub() {
+        if (!clubNames.includes(clubInput.value)) {
+          clubInput.value = currentClub;
+        }
+      }
+
       // Wat er gebeurt als je iets aanklikt of invult.
-      clubSelect.addEventListener("change", loadActiveTab);
+      clubInput.addEventListener("input", chooseClub);
+      clubInput.addEventListener("change", restoreClub);
+      clubInput.addEventListener("focus", function () {
+        // Het veld leegmaken bij het aanklikken, zodat je meteen alle suggesties ziet en kan typen.
+        clubInput.value = "";
+      });
+      clubInput.addEventListener("blur", restoreClub);
       shortlistFilters.addEventListener("input", loadShortlist);
       compareToggle.addEventListener("change", loadShortlist);
       replacementSearch.addEventListener("input", suggestPlayers);

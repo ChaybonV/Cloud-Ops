@@ -108,8 +108,8 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
-.club-picker select {
-  min-width: 240px;
+.club-picker input {
+  min-width: 260px;
 }
 
 /* -------------------------
@@ -703,7 +703,7 @@ footer {
     grid-column: 1 / -1;
   }
 
-  .club-picker select {
+  .club-picker input {
     min-width: 0;
   }
 }
