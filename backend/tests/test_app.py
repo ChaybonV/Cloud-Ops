@@ -612,6 +612,10 @@ def test_tool_geeft_een_fout_bij_ongeldige_argumenten():
         ("zoek_spelers", {"club": "Union Saint-Gilloise", "formation": "5-5-5"}),
         ("zoek_vervanger", {"player_name": "Bestaat Helemaal Niet"}),
         ("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": [], "budget": 5}),
+        # Een verplicht argument ontbreekt.
+        ("zoek_spelers", {"position": "ST"}),
+        ("zoek_koopjes", {}),
+        ("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": ["ST"]}),
     ]
     for name, arguments in wrong:
         assert "fout" in agent.run_tool(name, arguments, players, clubs, leagues)

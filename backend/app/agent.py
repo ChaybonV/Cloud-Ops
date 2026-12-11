@@ -43,6 +43,14 @@ RESULTS_FOR_MODEL = 5
 # Hoeveel eerdere berichten van het gesprek we meesturen (het geheugen van de agent).
 MAX_HISTORY = 6
 
+# De argumenten die elke tool zeker nodig heeft.
+REQUIRED_ARGUMENTS = {
+    "zoek_spelers": ["club"],
+    "zoek_vervanger": ["player_name"],
+    "zoek_koopjes": ["club"],
+    "maak_transferplan": ["club", "positions", "budget"],
+}
+
 SYSTEM_PROMPT = """Je bent een scoutingsassistent voor voetbalclubs. Je hebt vier tools:
 - zoek_spelers: een shortlist voor een positie of profiel, gepersonaliseerd voor de club.
 - zoek_vervanger: spelers die het meest lijken op één bepaalde speler (KNN).
@@ -262,6 +270,11 @@ def run_tool(name, arguments, players, clubs, leagues):
 
     Elk resultaat heeft "aantal_gevonden", of "fout" als er iets mis is.
     """
+    # Het model vergeet soms een verplicht argument: dan een fout teruggeven in plaats van te crashen.
+    for key in REQUIRED_ARGUMENTS.get(name, []):
+        if key not in arguments:
+            return {"fout": "Het argument " + key + " ontbreekt."}
+
     error = check_arguments(arguments, clubs, leagues)
     if error is not None:
         return {"fout": error}

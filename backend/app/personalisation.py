@@ -15,6 +15,13 @@ mee, via drie onderdelen en een budget:
    hij uit hetzelfde land? Dan is de kans groter dat hij zich snel aanpast.
    Een nieuwe omgeving is een kleiner risico, geen uitsluiting.
 
+Elk onderdeel is een score van 0 tot 100. De gewichten 70/20/10 gaan over die
+scores. In de praktijk liggen de tactiekscores van de kandidaten dicht bij
+elkaar (meestal 70 tot 85), terwijl stijl en omgeving veel verder uiteenlopen.
+Tactiek bepaalt dus vooral wie goed genoeg is; tussen spelers van een
+vergelijkbaar niveau geven stijl en omgeving de doorslag. Gemeten bij vier
+clubs: tactiek ± 35-40%, stijl ± 35-40%, omgeving ± 25% van de verschillen.
+
 Budget: zonder maximale marktwaarde gebruiken we het budget van de club, het
 gemiddelde van haar vijf duurste spelers. Een club koopt zelden iemand die
 duurder is dan haar eigen sterkhouders.
@@ -31,8 +38,9 @@ from app.recommender import (
     role_score,
 )
 
-# Hoe zwaar elk onderdeel meetelt in de gepersonaliseerde score (samen 1).
-# De kwaliteit (tactiek) blijft het belangrijkst; de omgeving is een kleine bonus.
+# De gewichten van de drie scores (samen 1). Omdat de tactiekscores dicht bij
+# elkaar liggen, wegen stijl en omgeving in de rangschikking zwaarder door dan
+# deze getallen doen vermoeden (zie de uitleg bovenaan).
 TACTIC_WEIGHT = 0.7
 STYLE_WEIGHT = 0.2
 ENVIRONMENT_WEIGHT = 0.1

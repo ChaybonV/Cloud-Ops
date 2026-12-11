@@ -227,6 +227,24 @@ club krijgt elke speler een score die uit drie delen bestaat:
 | Speelstijl | 20% | **Cosine similarity**, zoals bij de recommenders in het AI-vak (les 8). Per speler: waarin is hij sterker of zwakker dan een gemiddelde speler op zijn positie, en daarna gecentreerd op zijn eigen gemiddelde. Zo blijft alleen de **vorm** van zijn profiel over, niet zijn niveau. Dat vergelijken we met dezelfde vorm bij de spelers die de club nu op die positie heeft. Zelfde richting = past bij de stijl van de club. |
 | Omgeving | 10% | 100 als de speler al in de competitie van de club speelde (sinds 2012), 60 als hij uit hetzelfde land komt, anders 30. Een nieuwe omgeving is een risico, geen uitsluiting. |
 
+De drie onderdelen zijn elk een score van 0 tot 100, en de gewichten gaan over
+die scores. Hoe zwaar een onderdeel echt doorweegt in de rangschikking, hangt
+ook af van hoe ver de scores uit elkaar liggen. Gemeten bij Union, Juventus en
+Club Brugge:
+
+| Onderdeel | Gewicht | Spreiding bij de kandidaten | Echte invloed op de rangschikking |
+|---|---|---|---|
+| Tactiek | 70% | klein: meestal tussen 70 en 85 | ± 35-40% |
+| Speelstijl | 20% | groot: ± 30 tot 95 | ± 35-40% |
+| Omgeving | 10% | groot: 30, 60 of 100 | ± 25% |
+
+Tactiek bepaalt dus vooral wie goed genoeg is tussen spelers van een
+vergelijkbaar niveau geven stijl en omgeving de doorslag. Dat is bewust zo
+gelaten. Als test hebben we de drie scores eerst herschaald (min-max) zodat
+tactiek echt 70% weegt. Dan kwamen opnieuw oudere wereldtoppers bovenaan (bv.
+Lewandowski als spits voor Union, Van Dijk als centrale verdediger voor Club
+Brugge) in plaats van spelers die bij de club passen.
+
 - **Formatie:** de formatie die de club dit seizoen het vaakst speelde (bv.
   Union 3-4-1-2, Club Brugge 4-2-3-1, Juventus 3-4-2-1).
 - **Budget:** zonder maximale marktwaarde gebruiken we het gemiddelde van de

@@ -44,7 +44,7 @@ kostte.
 | 26/11/2026 | Leerpad AZ-900 | De drie leertrajecten van Azure Fundamentals (AZ-900) afgerond: twaalf modules, alle toetsen geslaagd. Transcript als bewijs in het logboek | 4 uren 30 minuten |
 | 07/12/2026 | Milestone 3 indienen | demo gegeven aan de docent | 20 minuten |
 | 07/12/2026 | Start milestone 4: personalisatie en AI-agent | Branch `milestone-4`. Dataset uitgebreid met de competities waarin elke speler speelde en de formatie per club. Personalisatie per club (tactiek volgens de formatie, speelstijl met cosine similarity, omgeving). Dashboard met clubkeuze en baseline naast gepersonaliseerd. Azure AI Foundry geprobeerd (geen quotum voor Azure for Students), daarna overgestapt naar Google Gemini. AI-agent met function calling en Sense-Plan-Act-Learn, sleutel in `.env` en als secret in Azure. Tests, README en logboek bijgewerkt | 2 uren en 5 minuten |
-| 11/12/2026 | Milestone 4 verbeteren | De eerste versie overtuigde niet (Juventus kreeg Hakimi en andere wereldtoppers). Personalisatie verbeterd: speelstijl vergelijkt de vorm van het profiel, budget per club, zachtere omgevingsscore. Vier AI-modellen uit het AI-vak toegevoegd, zelf geprogrammeerd: KNN (vervanger zoeken), beslissingsboom (positie-advies), neuraal netwerk (koopjesradar) en genetisch algoritme (transferplan), met een trainingsscript en eerlijke test op 20% van de spelers. De agent kiest nu tussen vier tools. Nieuw design voor het dashboard (drie ontwerpen vergeleken, gekozen voor de layout van "clubdossier" met de warme donkere kleuren van "matchday"). 54 tests | _in te vullen_ |
+| 11/12/2026 | Milestone 4 verbeteren | De eerste versie overtuigde niet (Juventus kreeg Hakimi en andere wereldtoppers). Personalisatie verbeterd: speelstijl vergelijkt de vorm van het profiel, budget per club, zachtere omgevingsscore. Vier AI-modellen uit het AI-vak toegevoegd, zelf geprogrammeerd: KNN (vervanger zoeken), beslissingsboom (positie-advies), neuraal netwerk (koopjesradar) en genetisch algoritme (transferplan), met een trainingsscript en eerlijke test op 20% van de spelers. De agent kiest nu tussen vier tools. Nieuw design voor het dashboard (drie ontwerpen vergeleken, gekozen voor de layout van "clubdossier" met de warme donkere kleuren van "matchday"). Club, positie en competitie typen met suggesties in plaats van keuzelijsten, keuze tussen een licht en donker thema. Alles nagelopen en een fout in de agent opgelost (crash bij een ontbrekend argument). 54 tests | 3 uren 45 minuten |
 
 ## 4. Technische keuzes
 
@@ -76,7 +76,7 @@ kostte.
 | Elk image krijgt de commit als tag (`github.sha`) (Milestone 3) | Alleen `latest` | Bij elke deploy is er een nieuwe versie, en je weet altijd welke code online staat. |
 | Het dashboard kiest het adres van de API zelf: `localhost` op mijn pc, de Azure-URL online (Milestone 3) | Twee versies van het dashboard | Eén `if` in de JavaScript; hetzelfde dashboard werkt lokaal en online. |
 | GitHub Actions bij elke push op elke branch | Alleen op `main` | De opdracht vraagt een build bij elke push. Zo wordt ook het werk op `milestone-2` gecontroleerd voor het naar `main` gaat. |
-| Personalisatie per club met drie onderdelen: tactiek 70%, speelstijl 20%, omgeving 10% (Milestone 4) | Eén vast profiel per club dat ik zelf invul | Werkt voor elke club in de data, niet alleen voor Union. Zo is het aantoonbaar: twee clubs krijgen met dezelfde filters een andere lijst. De kwaliteit (tactiek) blijft het belangrijkst. Met 50/30/20 woog de omgeving te zwaar: bijna elke aanbeveling speelde al in België, ook als ze een stuk zwakker was. |
+| Personalisatie per club met drie onderdelen: tactiek 70%, speelstijl 20%, omgeving 10% (Milestone 4) | Eén vast profiel per club dat ik zelf invul | Werkt voor elke club in de data, niet alleen voor Union. Zo is het aantoonbaar: twee clubs krijgen met dezelfde filters een andere lijst. Tactiek bepaalt wie goed genoeg is; omdat de tactiekscores dicht bij elkaar liggen, geven stijl en omgeving de doorslag tussen spelers van een vergelijkbaar niveau (zie de problemen bij Milestone 4). Met 50/30/20 woog de omgeving te zwaar: bijna elke aanbeveling speelde al in België, ook als ze een stuk zwakker was. |
 | Speelstijl met cosine similarity op het verschil met een gemiddelde speler op dezelfde positie (Milestone 4) | Cosine op de gewone eigenschappen, of euclidische afstand (KNN) | Cosine en KNN komen uit het AI-vak (les 5 en 8). Op de gewone eigenschappen (allemaal tussen 0 en 100) ligt de cosine voor bijna iedereen rond 0,98, en dan zegt ze niets. Door eerst het gemiddelde van de positie af te trekken, vergelijk ik waarin een speler sterk is (de stijl) en niet hoe goed hij is. Een euclidische afstand zou betere spelers dan de huidige spelers van de club afstraffen. |
 | De formatie van een club uit de data halen: de formatie die ze dit seizoen het vaakst speelde (Milestone 4) | De formatie zelf invullen per club | Werkt automatisch voor alle 208 clubs. De gebruiker of de agent kan een andere formatie opgeven ("wij spelen 3-5-2"). |
 | Omgeving = al in de competitie gespeeld (100) of zelfde land (50) (Milestone 4) | De stad of regio vergelijken | In de data staat per wedstrijd de competitie, niet de stad. "Kent de competitie" is een goede inschatting van het aanpassingsrisico. |
@@ -92,6 +92,8 @@ kostte.
 | De boom en het netwerk één keer trainen met een script en bewaren in `data/models.json` (Milestone 4) | Trainen bij het opstarten van de app | Op Azure schaalt de app naar nul; bij elke cold start opnieuw trainen zou het opstarten trager maken. Het script meet eerst eerlijk op 20% testspelers die het model niet zag. |
 | Het neurale netwerk leert de log10 van de marktwaarde (Milestone 4) | De marktwaarde zelf | Een sigmoid geeft een getal tussen 0 en 1, en marktwaarden lopen van €25 k tot €180 mln. Met log10 telt het verschil tussen 1 en 2 miljoen even zwaar als tussen 10 en 20 miljoen. |
 | Design: layout van "clubdossier" met de kleuren van "matchday" (Milestone 4) | Het eerste dashboard (twee kolommen met grote kaarten) | Drie ontwerpen naast elkaar bekeken. Het clubdossier is het duidelijkst (de club eerst, dan de tools in tabs), het warme donkere kleurgebruik geeft meer sfeer. |
+| Club, positie en competitie typen met suggesties via een HTML `<datalist>` (Milestone 4) | Keuzelijsten (`<select>`), of een JavaScript-bibliotheek voor autocomplete | Met 208 clubs en 13 competities is scrollen in een lijst traag; typen ("brug") is sneller. Een `<datalist>` zit standaard in HTML, dus geen extra bibliotheek. De lijst laadt pas opnieuw bij een geldige keuze. |
+| Licht en donker thema met CSS-variabelen (Milestone 4) | Twee aparte stylesheets | Alle kleuren stonden al in variabelen (`--bg`, `--text`, …). Het lichte thema geeft dezelfde variabelen andere waarden. De knop zet `data-theme="light"` op de pagina en de browser onthoudt de keuze. Donker blijft de standaard. |
 
 ### De keuze van de data
 
@@ -213,10 +215,31 @@ rechtstreeks op bij de backend.
 ### Milestone 4
 
 **Wat vond ik moeilijk?**
-_in te vullen_
+De start: mijn volledige idee verder uitwerken met de personalisatie die we in
+het AI-vak geleerd hebben. In het AI-vak pasten we elk model toe op een
+aparte kleine oefening. Hier moest ik zelf bedenken waar elk model past in
+het werk van een scout en de methodes omzetten naar mijn eigen data.
+
+Ook de eerste versie beoordelen was niet eenvoudig. Op het eerste zicht
+werkte alles maar pas toen ik een grote club zoals Juventus probeerde zag
+ik dat de personalisatie vooral de beste spelers teruggaf in plaats van
+spelers die echt bij de club passen.
+
+Daarnaast vroeg het een paar pogingen om een gratis taalmodel voor de agent te
+vinden: Azure AI Foundry gaf geen quotum voor studenten en GitHub Models was
+stopgezet.
 
 **Wat ging vlot?**
-_in te vullen_
+
+- Eens ik aan de slag was, ging het vlot om zaken aan te passen en toe te
+  voegen omdat ik stap voor stap zag wat ik nog moest doen en ook wilde doen.
+- De modellen uit het AI-vak (KNN, beslissingsboom, neuraal netwerk en
+  genetisch algoritme) kon ik met dezelfde stappen als in de lessen in Python
+  programmeren.
+- De basis van de vorige milestones bleef staan: Docker, de pipeline en Azure
+  moesten niet aangepast worden. Alleen de sleutel van het taalmodel kwam erbij
+  als secret.
+- Het nieuwe design aangezien het vorige heel basic was en heb het nu veel aangenamer gemaakt om te bezoeken en naar te   kijken.
 
 **Technische problemen en hoe ze opgelost zijn:**
 
@@ -231,6 +254,9 @@ _in te vullen_
 | Union heeft geen vleugelverdedigers in de data: haar wingbacks staan in EA FC als vleugelspeler. De speelstijl was dan altijd neutraal. | Heeft een club niemand op een positie, dan vergelijken we met de positie die er het dichtst bij ligt (vleugelverdediger ↔ vleugelspeler). |
 | Juventus kreeg Hakimi (€80 mln) en andere wereldtoppers voorgesteld: de personalisatie gaf vooral de beste spelers die ooit in de Serie A speelden. | Drie oorzaken gevonden: geen budget, de omgeving was voor de hele top 100, en de speelstijl mat eigenlijk het niveau. Opgelost met een budget per club, een zachtere omgevingsscore en een gecentreerd stijlprofiel. Nu krijgt Juventus als vleugelverdediger o.a. Miguel Gutiérrez (Napoli, €22 mln). |
 | De nauwkeurigheid van de beslissingsboom was eerst 70,6%, maar gemeten na het hertrainen op alle spelers (ook de testspelers). | Eerst meten op de testset, dan pas hertrainen. Het eerlijke cijfer is 68,5%. |
+| De agent gaf een serverfout (500) als het taalmodel een verplicht gegeven vergat, bv. de club. | Elke tool controleert eerst of alle verplichte gegevens er zijn. Ontbreekt er iets, dan krijgt het model een foutmelding terug en probeert het opnieuw, net zoals bij een ongeldige waarde. Er zijn tests voor bijgekomen. |
+| De gewichten 70/20/10 zeggen niet hoe zwaar elk onderdeel echt doorweegt. Gemeten bij vier clubs: de tactiekscores van de kandidaten liggen dicht bij elkaar (meestal 70 tot 85), stijl en omgeving lopen veel verder uiteen. De echte invloed op de rangschikking is ongeveer tactiek 35-40%, stijl 35-40%, omgeving 25%. | Getest om de scores eerst te herschalen (min-max), zodat tactiek echt 70% weegt. Dan kwamen opnieuw oudere wereldtoppers bovenaan (Lewandowski voor Union, Van Dijk voor Club Brugge). De berekening bewust zo gelaten: tactiek bepaalt wie goed genoeg is, stijl en omgeving kiezen wie het best past. De uitleg in de app, de README en de code is aangepast, zodat ze eerlijk zegt hoe het werkt. |
+
 ## 6. Leerpad en certificaat
 
 Microsoft Certified: Azure Fundamentals (AZ-900).
@@ -313,10 +339,36 @@ AI-agent komt via een push naar `main` automatisch online.
 ### Milestone 4
 
 **Wat heb ik geleerd?**
-_in te vullen_
+
+- Een volledig project uitwerken: van helemaal niets naar een volwaardige
+  recommendation engine met eigen ideeën en eigen werk, lokaal en online.
+- De modellen uit het AI-vak toepassen op echte data en eerlijk meten hoe goed
+  ze zijn: met een testset van spelers die het model nooit gezien heeft.
+- Hoe een AI-agent met function calling werkt: het taalmodel kiest alleen de
+  tool en de filters, mijn eigen code doet het echte werk.
+- Kritisch kijken naar het resultaat: een aanbeveling die er goed uitziet is
+  nog niet altijd een goede aanbeveling voor die club.
+
+Ik ben zeer tevreden met het eindresultaat en blij met het leertraject.
 
 **Wat zou ik anders doen?**
-_in te vullen_
+Dat vind ik nu nog moeilijk te zeggen omdat alles gemaakt is zoals ik het
+wilde. Later zal ik waarschijnlijk nog zaken willen toevoegen of aanpassen maar dat is altijd zo. Als ik op het hele traject terugkijk zou ik van bij het begin een volledig en duidelijk plan uitwerken in plaats van telkens in
+stukken. Tegelijk hebben de milestones wel geholpen: zo bleef ik telkens nadenken over het project en eraan werken.
 
 **Wat neem ik mee naar de eindpresentatie?**
-_in te vullen_
+
+- Dat ik met trots over mijn project kan praten en het als 1 verhaal kan
+  tonen: van de data, via Docker en de pipeline, tot de app op Azure met
+  personalisatie en een AI-agent.
+- De demo volgt de weg van een scout: een club kiezen, de shortlist met de
+  baseline vergelijken, een vervanger zoeken, koopjes vinden en een
+  transferplan maken, en tot slot dezelfde vraag in gewone taal aan de agent
+  stellen.
+- Een sterk voorbeeld om het verschil te tonen: Juventus kreeg eerst Hakimi en
+  andere wereldtoppers, nu spelers die binnen het budget en de stijl van de
+  club passen.
+- Elke stap kunnen uitleggen, ook de cijfers: waarom 70/20/10, hoe goed de
+  beslissingsboom en het neurale netwerk zijn en waarom alles gratis blijft.
+- De app vooraf openen, zodat de containers al opgestart zijn als de
+  presentatie begint.

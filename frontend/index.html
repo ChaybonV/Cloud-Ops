@@ -75,8 +75,10 @@
           </div>
           <div id="squad-chips" class="squad"></div>
           <p class="muted small hint">
-            De score voor de club = tactiek (rolprofiel volgens de formatie) 70% · speelstijl
-            (cosine met de eigen spelers) 20% · omgeving (kent de competitie) 10%.
+            De score voor de club = 0,7 × tactiek (rolprofiel volgens de formatie) + 0,2 × speelstijl
+            (cosine met de eigen spelers) + 0,1 × omgeving (kent de competitie), elk van 0 tot 100.
+            Tactiek bepaalt wie goed genoeg is tussen spelers van een vergelijkbaar niveau geven
+            stijl en omgeving de doorslag.
           </p>
           <div id="agent-answer" class="agent-answer is-hidden">
             <p id="agent-reply"></p>
@@ -126,16 +128,16 @@
             <div id="baseline-list" class="list"></div>
           </div>
           <div class="column">
-            <h2 id="personal-title" class="column-title">Voor de club <small>tactiek 70 · stijl 20 · omgeving 10</small></h2>
+            <h2 id="personal-title" class="column-title">Voor de club <small>0,7 tactiek + 0,2 stijl + 0,1 omgeving</small></h2>
             <div id="personal-list" class="list"></div>
           </div>
         </div>
       </section>
 
-      <!-- Tab 2: vervanger zoeken (KNN, les 5). -->
+      <!-- Tab 2: vervanger zoeken (KNN). -->
       <section id="tab-replacement" class="tab-panel is-hidden">
         <p class="explain">
-          <b>KNN, k dichtste buren (les 5).</b> Kies een speler: we zoeken de spelers op dezelfde
+          <b>KNN, k dichtste buren.</b> Kies een speler: we zoeken de spelers op dezelfde
           positie wiens eigenschappen het dichtst bij de zijne liggen.
         </p>
         <form id="replacement-filters" class="filters">
@@ -149,10 +151,10 @@
         <div id="replacement-list" class="list"></div>
       </section>
 
-      <!-- Tab 3: koopjesradar (neuraal netwerk, les 10). -->
+      <!-- Tab 3: koopjesradar (neuraal netwerk). -->
       <section id="tab-bargains" class="tab-panel is-hidden">
         <p class="explain">
-          <b>Neuraal netwerk (les 10).</b> Het netwerk schat wat een speler waard zou moeten zijn, uit
+          <b>Neuraal netwerk.</b> Het netwerk schat wat een speler waard zou moeten zijn, uit
           zijn kwaliteit, leeftijd, minuten, productie en competitie. Een koopje kost minstens
           1,5 keer minder dan de schatting.
         </p>
@@ -163,10 +165,10 @@
         <div id="bargain-list" class="list"></div>
       </section>
 
-      <!-- Tab 4: transferplan (genetisch algoritme, les 3). -->
+      <!-- Tab 4: transferplan (genetisch algoritme). -->
       <section id="tab-plan" class="tab-panel is-hidden">
         <p class="explain">
-          <b>Genetisch algoritme (les 3).</b> Kies tot 4 posities en een totaal budget. Een populatie
+          <b>Genetisch algoritme.</b> Kies tot 4 posities en een totaal budget. Een populatie
           van plannen evolueert 60 generaties lang naar de beste combinatie binnen het budget.
         </p>
         <form id="plan-form" class="filters">
