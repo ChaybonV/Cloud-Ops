@@ -6,9 +6,9 @@ Project: Football Scout Recommender · Cloud & Ops 2026-2027
 
 Een recommendation engine voor scouting en spelersrekrutering in het voetbal.
 Een club geeft op welk type speler ze zoekt (positie, leeftijd, marktwaarde,
-later ook speelstijl en formatie) en krijgt een shortlist van spelers die
-passen. In de eindversie kan dat in gewone taal, via een AI-agent. Union
-Saint-Gilloise dient als voorbeeldclub.
+speelstijl en formatie) en krijgt een shortlist van spelers die passen, ook
+in gewone taal via een AI-agent. Union Saint-Gilloise dient als
+voorbeeldclub.
 
 - Cloudplatform: Microsoft Azure
 - Leerpad: Microsoft Certified: Azure Fundamentals (AZ-900)
@@ -20,8 +20,8 @@ Saint-Gilloise dient als voorbeeldclub.
 | Voorstel | 30/09/2026 | Cloudplatform en onderwerp gekozen | Ingediend en goedgekeurd |
 | 1. Lokale baseline | 16/10/2026 | App draait lokaal, baseline-recommender, endpoint, propere structuur | Ingediend, demo gegeven |
 | 2. Containerisatie en CI | 13/11/2026 | Dockerfile per component, docker-compose, `.env` voor secrets, GitHub Actions bouwt bij elke push | Ingediend, demo gegeven |
-| 3. Cloud deployment en CI/CD | 04/12/2026 | Publieke URL op Azure, push naar `main` deployt automatisch, kostenbeheer | Klaar, demo nog te geven |
-| 4. Personalisatie en AI-agent | 18/12/2026 | Aanbevelingen per club, agent verfijnt op basis van input, vergelijking baseline tegenover gepersonaliseerd | Nog te doen |
+| 3. Cloud deployment en CI/CD | 04/12/2026 | Publieke URL op Azure, push naar `main` deployt automatisch, kostenbeheer | Ingediend, demo gegeven |
+| 4. Personalisatie en AI-agent | 18/12/2026 | Aanbevelingen per club, agent verfijnt op basis van input, vergelijking baseline tegenover gepersonaliseerd | In uitvoering |
 | Eindpresentatie | Examenperiode | Presentatie voor de jury | Nog te doen |
 
 ## 3. Timesheet
@@ -42,6 +42,9 @@ kostte.
 | 13/11/2026 | Milestone 2 indienen | demo gegeven aan de docent | 20 minuten |
 | 16/11/2026 | Start milestone 3: cloud deployment | Branch `milestone-3`. Gekozen voor Azure Container Apps (de twee containers ongewijzigd naar Azure, gratis maandelijks tegoed) met GitHub Container Registry voor de images. Azure for Students-account aangemaakt, resourcegroep `rg-football-scout` (West Europe), budget van €5 per maand met waarschuwingen bij 50, 80 en 100%. `.env` aangemaakt en `.env.example` verwijderd (feedback docent). Pipeline slaat de images op in GitHub Container Registry. Container Apps `scout-backend` en `scout-frontend` aangemaakt in Belgium Central (West Europe niet toegelaten). Beheerde identiteit `id-github-deploy` met federatieve referentie en rol Inzender, drie GitHub-secrets, deploy-job in de pipeline. Eerste automatische deploy bij de merge naar `main` geslaagd. README: publieke URL, architectuur en kosten, en het verschil tussen online en lokaal gebruiken | 4 uren en 20 minuten |
 | 26/11/2026 | Leerpad AZ-900 | De drie leertrajecten van Azure Fundamentals (AZ-900) afgerond: twaalf modules, alle toetsen geslaagd. Transcript als bewijs in het logboek | 4 uren 30 minuten |
+| 07/12/2026 | Milestone 3 indienen | demo gegeven aan de docent | 20 minuten |
+| 07/12/2026 | Start milestone 4: personalisatie en AI-agent | Branch `milestone-4`. Dataset uitgebreid met de competities waarin elke speler speelde en de formatie per club. Personalisatie per club (tactiek volgens de formatie, speelstijl met cosine similarity, omgeving). Dashboard met clubkeuze en baseline naast gepersonaliseerd. Azure AI Foundry geprobeerd (geen quotum voor Azure for Students), daarna overgestapt naar Google Gemini. AI-agent met function calling en Sense-Plan-Act-Learn, sleutel in `.env` en als secret in Azure. Tests, README en logboek bijgewerkt | 2 uren en 5 minuten |
+| 11/12/2026 | Milestone 4 verbeteren | De eerste versie overtuigde niet (Juventus kreeg Hakimi en andere wereldtoppers). Personalisatie verbeterd: speelstijl vergelijkt de vorm van het profiel, budget per club, zachtere omgevingsscore. Vier AI-modellen uit het AI-vak toegevoegd, zelf geprogrammeerd: KNN (vervanger zoeken), beslissingsboom (positie-advies), neuraal netwerk (koopjesradar) en genetisch algoritme (transferplan), met een trainingsscript en eerlijke test op 20% van de spelers. De agent kiest nu tussen vier tools. Nieuw design voor het dashboard (drie ontwerpen vergeleken, gekozen voor de layout van "clubdossier" met de warme donkere kleuren van "matchday"). 54 tests | _in te vullen_ |
 
 ## 4. Technische keuzes
 
@@ -73,6 +76,22 @@ kostte.
 | Elk image krijgt de commit als tag (`github.sha`) (Milestone 3) | Alleen `latest` | Bij elke deploy is er een nieuwe versie, en je weet altijd welke code online staat. |
 | Het dashboard kiest het adres van de API zelf: `localhost` op mijn pc, de Azure-URL online (Milestone 3) | Twee versies van het dashboard | Eén `if` in de JavaScript; hetzelfde dashboard werkt lokaal en online. |
 | GitHub Actions bij elke push op elke branch | Alleen op `main` | De opdracht vraagt een build bij elke push. Zo wordt ook het werk op `milestone-2` gecontroleerd voor het naar `main` gaat. |
+| Personalisatie per club met drie onderdelen: tactiek 70%, speelstijl 20%, omgeving 10% (Milestone 4) | Eén vast profiel per club dat ik zelf invul | Werkt voor elke club in de data, niet alleen voor Union. Zo is het aantoonbaar: twee clubs krijgen met dezelfde filters een andere lijst. De kwaliteit (tactiek) blijft het belangrijkst. Met 50/30/20 woog de omgeving te zwaar: bijna elke aanbeveling speelde al in België, ook als ze een stuk zwakker was. |
+| Speelstijl met cosine similarity op het verschil met een gemiddelde speler op dezelfde positie (Milestone 4) | Cosine op de gewone eigenschappen, of euclidische afstand (KNN) | Cosine en KNN komen uit het AI-vak (les 5 en 8). Op de gewone eigenschappen (allemaal tussen 0 en 100) ligt de cosine voor bijna iedereen rond 0,98, en dan zegt ze niets. Door eerst het gemiddelde van de positie af te trekken, vergelijk ik waarin een speler sterk is (de stijl) en niet hoe goed hij is. Een euclidische afstand zou betere spelers dan de huidige spelers van de club afstraffen. |
+| De formatie van een club uit de data halen: de formatie die ze dit seizoen het vaakst speelde (Milestone 4) | De formatie zelf invullen per club | Werkt automatisch voor alle 208 clubs. De gebruiker of de agent kan een andere formatie opgeven ("wij spelen 3-5-2"). |
+| Omgeving = al in de competitie gespeeld (100) of zelfde land (50) (Milestone 4) | De stad of regio vergelijken | In de data staat per wedstrijd de competitie, niet de stad. "Kent de competitie" is een goede inschatting van het aanpassingsrisico. |
+| Google Gemini als taalmodel van de agent, gratis plan (Milestone 4) | Azure AI Foundry, GitHub Models, betalende aanbieders | Azure for Students krijgt 0 tokens per minuut voor elk model in Azure AI Foundry, en GitHub Models is op 30/07/2026 stopgezet. Gemini heeft een gratis plan zonder betaalgegevens, dus er kan niets aangerekend worden. |
+| Het `openai`-pakket om met Gemini te praten (Milestone 4) | Het eigen pakket van Google | Gemini begrijpt hetzelfde formaat als OpenAI. Wisselen van taalmodel vraagt dan alleen andere waarden in `.env`, geen andere code. |
+| Een eigen agent-lus in Python (Milestone 4) | Een kant-en-klare agent van een cloudplatform | Zo staat elke stap uit les 12 in mijn eigen code (function calling, Sense-Plan-Act-Learn met een maximum aantal pogingen) en kan ik ze uitleggen. Het dashboard toont de stappen. |
+| De sleutel van het taalmodel in `.env` (lokaal) en als secret in de Container App (online) (Milestone 4) | De sleutel in de code of in de frontend | Een sleutel hoort nooit in de code. Alleen de backend kent de sleutel; de browser praat nooit rechtstreeks met Gemini. |
+| Speelstijl: het profiel eerst centreren op het eigen gemiddelde van de speler (Milestone 4) | Alleen het verschil met het gemiddelde van de positie | Zonder centreren is een topspeler op alles "sterker" en lijkt hij op elke andere topspeler: bij Juventus scoorde de top 50 allemaal 79 tot 99. Na het centreren vergelijkt de cosine alleen de vorm van het profiel (waarin is hij relatief sterk), en loopt de score van 38 tot 93. |
+| Budget per club = gemiddelde van de vijf duurste eigen spelers (Milestone 4) | Geen budget, of het budget zelf invullen per club | Werkt automatisch voor alle 208 clubs. Union krijgt ± €16 mln, Juventus ± €43 mln: zo krijgt geen enkele club nog spelers van €80 mln voorgesteld die ze nooit zou kopen. |
+| Omgeving: 100 / 60 / 30 in plaats van 100 / 50 / 0 (Milestone 4) | Omgeving zwaarder laten wegen | Met 0 voor een nieuwe omgeving kende bijna de hele top de competitie al. Een nieuwe omgeving is een risico, geen uitsluiting. |
+| Vier AI-modellen zelf programmeren in Python, met de stappen uit de lessen (Milestone 4) | scikit-learn gebruiken | Zo herken ik elke stap uit het AI-vak (Distance, Gini, BestSplit, TrainStap, Selection, Crossover, Mutation) en kan ik elke regel uitleggen. De datasets zijn klein genoeg (4.244 spelers). |
+| Elk model een duidelijke plaats in het verhaal van een scout (Milestone 4) | Modellen naast elkaar zonder verband | Shortlist → vervanger zoeken (KNN) → koopjes (neuraal netwerk) → transferplan (genetisch algoritme), met positie-advies (beslissingsboom) als label overal. De agent kiest de tool. Zo vormt het één geheel. |
+| De boom en het netwerk één keer trainen met een script en bewaren in `data/models.json` (Milestone 4) | Trainen bij het opstarten van de app | Op Azure schaalt de app naar nul; bij elke cold start opnieuw trainen zou het opstarten trager maken. Het script meet eerst eerlijk op 20% testspelers die het model niet zag. |
+| Het neurale netwerk leert de log10 van de marktwaarde (Milestone 4) | De marktwaarde zelf | Een sigmoid geeft een getal tussen 0 en 1, en marktwaarden lopen van €25 k tot €180 mln. Met log10 telt het verschil tussen 1 en 2 miljoen even zwaar als tussen 10 en 20 miljoen. |
+| Design: layout van "clubdossier" met de kleuren van "matchday" (Milestone 4) | Het eerste dashboard (twee kolommen met grote kaarten) | Drie ontwerpen naast elkaar bekeken. Het clubdossier is het duidelijkst (de club eerst, dan de tools in tabs), het warme donkere kleurgebruik geeft meer sfeer. |
 
 ### De keuze van de data
 
@@ -191,6 +210,27 @@ rechtstreeks op bij de backend.
 | Online toonde het dashboard soms het resultaat van een vorige filter. Bij elke toets in een invulveld vertrekt een aanvraag, en online kan een oud antwoord na een nieuw aankomen. Lokaal gaat dat zo snel dat het niet opviel. | Elke aanvraag krijgt een volgnummer; het dashboard toont alleen het antwoord op de laatste aanvraag. |
 | Online duurt de eerste aanvraag na een tijd zonder bezoekers tot 40 seconden. De containers schalen naar nul en moeten dan eerst opstarten. | Bewust zo gelaten: naar nul schalen houdt de kosten op nul. Het dashboard toont nu "Aanbevelingen laden…" zolang het wacht. Voor een demo de app vooraf openen. |
 
+### Milestone 4
+
+**Wat vond ik moeilijk?**
+_in te vullen_
+
+**Wat ging vlot?**
+_in te vullen_
+
+**Technische problemen en hoe ze opgelost zijn:**
+
+| Probleem | Oplossing |
+|---|---|
+| In Azure AI Foundry kon ik een resource maken, maar geen model: elk model staat op 0 tokens per minuut voor Azure for Students. | Overgestapt naar Google Gemini (gratis plan). De Foundry-resource verwijderd, zodat de resourcegroep alleen bevat wat gebruikt wordt. |
+| GitHub Models, het eerste alternatief, antwoordde alleen "OK", ook zonder sleutel. | Het was stopgezet op 30/07/2026. Gemini gekozen; het token van GitHub verwijderd. |
+| Python bleef hangen bij het verbinden met Gemini. | Zelfde oorzaak als in Milestone 1: IPv6 werkt niet op mijn netwerk. De verbinding gebruikt nu altijd IPv4. |
+| Gemini gaf een fout (400) bij de tweede stap van de agent: "missing thought_signature". | Gemini voegt aan elke tool-aanroep een handtekening toe en wil die ongewijzigd terug. Het antwoord van het model wordt nu ongewijzigd terug in het gesprek gezet. |
+| De agent zette voor "kent de omgeving" het filter competitie op Jupiler Pro League, verzon soms een leeftijd, en "jonger dan 23" werd 23. | De instructies voor het model aangescherpt (de omgeving zit al in de score, geen filters invullen waar niet om gevraagd wordt, "jonger dan X" = X - 1). Het dashboard toont de gekozen filters, en een vervolgvraag kan ze bijsturen. |
+| Na 4 zoekpogingen (bij een onmogelijke vraag) had de agent spelers gevonden, maar geen eindantwoord meer gegeven. | Vond hij spelers, dan vraagt hij het model nog één keer om een antwoord, zonder dat het nog mag zoeken. |
+| Union heeft geen vleugelverdedigers in de data: haar wingbacks staan in EA FC als vleugelspeler. De speelstijl was dan altijd neutraal. | Heeft een club niemand op een positie, dan vergelijken we met de positie die er het dichtst bij ligt (vleugelverdediger ↔ vleugelspeler). |
+| Juventus kreeg Hakimi (€80 mln) en andere wereldtoppers voorgesteld: de personalisatie gaf vooral de beste spelers die ooit in de Serie A speelden. | Drie oorzaken gevonden: geen budget, de omgeving was voor de hele top 100, en de speelstijl mat eigenlijk het niveau. Opgelost met een budget per club, een zachtere omgevingsscore en een gecentreerd stijlprofiel. Nu krijgt Juventus als vleugelverdediger o.a. Miguel Gutiérrez (Napoli, €22 mln). |
+| De nauwkeurigheid van de beslissingsboom was eerst 70,6%, maar gemeten na het hertrainen op alle spelers (ook de testspelers). | Eerst meten op de testset, dan pas hertrainen. Het eerlijke cijfer is 68,5%. |
 ## 6. Leerpad en certificaat
 
 Microsoft Certified: Azure Fundamentals (AZ-900).
@@ -269,3 +309,14 @@ de rest ben ik tevreden over hoe ik deze milestone heb aangepakt.
 **Wat neem ik mee naar de volgende milestone?**
 Verder bouwen op deze pipeline: elke verbetering aan de personalisatie en de
 AI-agent komt via een push naar `main` automatisch online.
+
+### Milestone 4
+
+**Wat heb ik geleerd?**
+_in te vullen_
+
+**Wat zou ik anders doen?**
+_in te vullen_
+
+**Wat neem ik mee naar de eindpresentatie?**
+_in te vullen_

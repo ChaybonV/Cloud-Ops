@@ -5,73 +5,166 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="Lokale baseline-aanbevelingen voor een voetbal scouting-project."
+      content="Scouting voor voetbalclubs: spelers die passen bij de club, met AI-modellen en een AI-agent."
     >
     <title>Football Scout Recommender</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&display=swap"
+    >
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
     <main class="page">
-      <header class="hero">
-        <p class="eyebrow">CLOUD &amp; OPS · MILESTONE 2</p>
-        <h1>Football Scout <span>Recommender</span></h1>
-        <p class="intro">
-          Een eerste lokale baseline voor spelersrekrutering. Elke speler krijgt
-          een rolscore op basis van de eigenschappen die bij zijn positie horen.
-          De score is voor elke club dezelfde: dit is nog geen gepersonaliseerde
-          aanbeveling.
-        </p>
-        <div class="baseline-note">
-          <span class="status-dot" aria-hidden="true"></span>
-          Baseline actief <span aria-hidden="true">·</span> niet gepersonaliseerd
+      <!-- Bovenaan: de naam van de app en de keuze van de club. -->
+      <header class="top">
+        <div>
+          <div class="brand">Scout<span>/</span>Recommender</div>
+          <p class="tagline">Spelers die passen bij jouw club, niet alleen de beste.</p>
         </div>
+        <label class="club-picker">
+          <span>Club</span>
+          <select id="club"></select>
+        </label>
       </header>
 
-      <section class="results" aria-labelledby="results-heading">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">AANBEVELINGEN</p>
-            <h2 id="results-heading">Scoutings-shortlist</h2>
+      <!-- De AI-agent: een vraag in gewone taal. -->
+      <form id="agent-form" class="agent">
+        <input
+          id="agent-input"
+          type="text"
+          placeholder="Vraag de scout, bv. een aanvallende middenvelder jonger dan 23, onder 5 miljoen, creatief. Wij spelen 3-5-2."
+        >
+        <button id="agent-button" type="submit">Vraag de scout</button>
+      </form>
+
+      <!-- Het clubdossier: links de gegevens en het antwoord van de agent, rechts de formatie. -->
+      <section class="dossier">
+        <div class="panel">
+          <h1 id="club-name">Club</h1>
+          <p id="club-league" class="muted"></p>
+          <div class="facts">
+            <div class="fact"><small>Formatie</small><b id="club-formation">-</b></div>
+            <div class="fact"><small>Budget per speler</small><b id="club-budget">-</b></div>
+            <div class="fact"><small>Spelers in de data</small><b id="club-squad">-</b></div>
           </div>
-          <span id="result-count" class="result-count" aria-live="polite"></span>
+          <div id="squad-chips" class="squad"></div>
+          <p class="muted small hint">
+            De score voor de club = tactiek (rolprofiel volgens de formatie) 70% · speelstijl
+            (cosine met de eigen spelers) 20% · omgeving (kent de competitie) 10%.
+          </p>
+          <div id="agent-answer" class="agent-answer is-hidden">
+            <p id="agent-reply"></p>
+            <ol id="agent-steps" class="agent-steps"></ol>
+          </div>
+          <p id="agent-wishes" class="agent-wishes is-hidden">
+            <span id="agent-wishes-text"></span>
+            <button id="agent-clear" type="button">Wissen</button>
+          </p>
         </div>
+        <div class="panel pitch-panel">
+          <svg id="pitch" class="pitch" viewBox="0 0 300 190" role="img" aria-label="Formatie van de club"></svg>
+          <p id="pitch-note" class="muted small"></p>
+        </div>
+      </section>
 
-        <form id="filters" class="filters">
-          <label>
-            Positie
-            <select id="position">
-              <option value="">Alle posities</option>
-            </select>
-          </label>
-          <label>
-            Competitie
-            <select id="league">
-              <option value="">Alle competities</option>
-            </select>
-          </label>
-          <label>
-            Max. leeftijd
-            <input id="max-age" type="number" min="15" max="50" placeholder="bv. 23">
-          </label>
-          <label>
-            Max. marktwaarde (mln €)
-            <input id="max-value" type="number" min="0" step="0.5" placeholder="bv. 5">
-          </label>
-          <label>
-            Min. minuten
-            <input id="min-minutes" type="number" min="0" step="100" placeholder="bv. 900">
-          </label>
+      <!-- De vier tools. Elke tab is een model uit het AI-vak. -->
+      <nav class="tabs" aria-label="Tools">
+        <button class="tab is-active" type="button" data-tab="shortlist">Shortlist</button>
+        <button class="tab" type="button" data-tab="replacement">Vervanger zoeken</button>
+        <button class="tab" type="button" data-tab="bargains">Koopjesradar</button>
+        <button class="tab" type="button" data-tab="plan">Transferplan</button>
+      </nav>
+
+      <p id="message" class="message is-hidden" role="status"></p>
+
+      <!-- Tab 1: de shortlist (personalisatie, met de baseline ernaast). -->
+      <section id="tab-shortlist" class="tab-panel">
+        <form id="shortlist-filters" class="filters">
+          <label>Positie<select id="position"><option value="">Alle posities</option></select></label>
+          <label>Competitie<select id="league"><option value="">Alle competities</option></select></label>
+          <label>Max. leeftijd<input id="max-age" type="number" min="15" max="50" placeholder="bv. 23"></label>
+          <label>Max. marktwaarde (mln €)<input id="max-value" type="number" min="0" step="0.5" placeholder="budget club"></label>
+          <label>Min. minuten<input id="min-minutes" type="number" min="0" step="100" value="900" placeholder="geen"></label>
         </form>
+        <div class="list-head">
+          <span id="shortlist-count" class="muted"></span>
+          <label class="toggle">
+            <input id="compare" type="checkbox">
+            <span class="switch" aria-hidden="true"></span>
+            Vergelijk met baseline
+          </label>
+        </div>
+        <div id="shortlist-columns" class="columns">
+          <div id="baseline-column" class="column is-hidden">
+            <h2 class="column-title">Baseline <small>voor elke club gelijk</small></h2>
+            <div id="baseline-list" class="list"></div>
+          </div>
+          <div class="column">
+            <h2 id="personal-title" class="column-title">Voor de club <small>tactiek 70 · stijl 20 · omgeving 10</small></h2>
+            <div id="personal-list" class="list"></div>
+          </div>
+        </div>
+      </section>
 
-        <p id="message" class="message" role="status">Aanbevelingen laden…</p>
-        <div id="players" class="player-grid"></div>
+      <!-- Tab 2: vervanger zoeken (KNN, les 5). -->
+      <section id="tab-replacement" class="tab-panel is-hidden">
+        <p class="explain">
+          <b>KNN, k dichtste buren (les 5).</b> Kies een speler: we zoeken de spelers op dezelfde
+          positie wiens eigenschappen het dichtst bij de zijne liggen.
+        </p>
+        <form id="replacement-filters" class="filters">
+          <label class="wide">Speler
+            <input id="replacement-search" type="text" placeholder="Typ een naam, bv. Barella" autocomplete="off">
+          </label>
+          <label>Max. leeftijd<input id="replacement-age" type="number" min="15" max="50" placeholder="bv. 25"></label>
+          <label>Max. marktwaarde (mln €)<input id="replacement-value" type="number" min="0" step="0.5" placeholder="bv. 10"></label>
+        </form>
+        <div id="replacement-suggestions" class="suggestions"></div>
+        <div id="replacement-list" class="list"></div>
+      </section>
+
+      <!-- Tab 3: koopjesradar (neuraal netwerk, les 10). -->
+      <section id="tab-bargains" class="tab-panel is-hidden">
+        <p class="explain">
+          <b>Neuraal netwerk (les 10).</b> Het netwerk schat wat een speler waard zou moeten zijn, uit
+          zijn kwaliteit, leeftijd, minuten, productie en competitie. Een koopje kost minstens
+          1,5 keer minder dan de schatting.
+        </p>
+        <form id="bargain-filters" class="filters">
+          <label>Positie<select id="bargain-position"><option value="">Alle posities</option></select></label>
+          <label>Max. leeftijd<input id="bargain-age" type="number" min="15" max="50" placeholder="bv. 25"></label>
+        </form>
+        <div id="bargain-list" class="list"></div>
+      </section>
+
+      <!-- Tab 4: transferplan (genetisch algoritme, les 3). -->
+      <section id="tab-plan" class="tab-panel is-hidden">
+        <p class="explain">
+          <b>Genetisch algoritme (les 3).</b> Kies tot 4 posities en een totaal budget. Een populatie
+          van plannen evolueert 60 generaties lang naar de beste combinatie binnen het budget.
+        </p>
+        <form id="plan-form" class="filters">
+          <fieldset class="positions">
+            <legend>Posities</legend>
+            <div id="plan-positions" class="checks"></div>
+          </fieldset>
+          <label>Totaal budget (mln €)<input id="plan-budget" type="number" min="1" step="0.5" value="12"></label>
+          <label>Max. leeftijd<input id="plan-age" type="number" min="15" max="50" placeholder="bv. 27"></label>
+          <button id="plan-button" type="submit" class="button">Maak het plan</button>
+        </form>
+        <div id="plan-result"></div>
       </section>
 
       <footer>
-        Seizoen 2025/2026 · eigenschappen: EA Sports FC 26 · marktwaarde en
-        seizoenscijfers: Transfermarkt
+        Seizoen 2025/26 · eigenschappen: EA Sports FC 26 · marktwaarde, cijfers, historiek en
+        formaties: Transfermarkt<br>
+        Modellen uit het AI-vak: cosine (les 8), KNN (les 5), beslissingsboom (les 6),
+        neuraal netwerk (les 10), genetisch algoritme (les 3) · agent: Google Gemini (les 12)
       </footer>
     </main>
+
     <!--
       De JavaScript van het dashboard. Ze staat onderaan de pagina, zodat alle
       HTML-elementen hierboven al bestaan als de code ze zoekt.
@@ -89,21 +182,97 @@
         API_URL = "http://localhost:8000";
       }
 
+      // De club die bij het openen gekozen is: onze democlub.
+      const DEFAULT_CLUB = "Union Saint-Gilloise";
+
+      // Hoeveel spelers per lijst.
+      const LIMIT = 8;
+
       // -------------------------
       // Elementen uit index.html
       // -------------------------
 
-      const playerGrid = document.querySelector("#players");
+      const clubSelect = document.querySelector("#club");
       const message = document.querySelector("#message");
-      const resultCount = document.querySelector("#result-count");
-      const filters = document.querySelector("#filters");
 
-      // De velden van de filters.
+      // Het clubdossier
+      const clubName = document.querySelector("#club-name");
+      const clubLeague = document.querySelector("#club-league");
+      const clubFormation = document.querySelector("#club-formation");
+      const clubBudget = document.querySelector("#club-budget");
+      const clubSquad = document.querySelector("#club-squad");
+      const squadChips = document.querySelector("#squad-chips");
+      const pitch = document.querySelector("#pitch");
+      const pitchNote = document.querySelector("#pitch-note");
+
+      // De agent
+      const agentForm = document.querySelector("#agent-form");
+      const agentInput = document.querySelector("#agent-input");
+      const agentButton = document.querySelector("#agent-button");
+      const agentAnswer = document.querySelector("#agent-answer");
+      const agentReply = document.querySelector("#agent-reply");
+      const agentSteps = document.querySelector("#agent-steps");
+      const agentWishes = document.querySelector("#agent-wishes");
+      const agentWishesText = document.querySelector("#agent-wishes-text");
+      const agentClear = document.querySelector("#agent-clear");
+
+      // Tab 1: shortlist
+      const shortlistFilters = document.querySelector("#shortlist-filters");
       const positionSelect = document.querySelector("#position");
       const leagueSelect = document.querySelector("#league");
       const maxAgeInput = document.querySelector("#max-age");
       const maxValueInput = document.querySelector("#max-value");
       const minMinutesInput = document.querySelector("#min-minutes");
+      const compareToggle = document.querySelector("#compare");
+      const shortlistCount = document.querySelector("#shortlist-count");
+      const baselineColumn = document.querySelector("#baseline-column");
+      const baselineList = document.querySelector("#baseline-list");
+      const personalTitle = document.querySelector("#personal-title");
+      const personalList = document.querySelector("#personal-list");
+
+      // Tab 2: vervanger
+      const replacementSearch = document.querySelector("#replacement-search");
+      const replacementAge = document.querySelector("#replacement-age");
+      const replacementValue = document.querySelector("#replacement-value");
+      const replacementFilters = document.querySelector("#replacement-filters");
+      const replacementSuggestions = document.querySelector("#replacement-suggestions");
+      const replacementList = document.querySelector("#replacement-list");
+
+      // Tab 3: koopjes
+      const bargainFilters = document.querySelector("#bargain-filters");
+      const bargainPosition = document.querySelector("#bargain-position");
+      const bargainAge = document.querySelector("#bargain-age");
+      const bargainList = document.querySelector("#bargain-list");
+
+      // Tab 4: transferplan
+      const planForm = document.querySelector("#plan-form");
+      const planPositions = document.querySelector("#plan-positions");
+      const planBudget = document.querySelector("#plan-budget");
+      const planAge = document.querySelector("#plan-age");
+      const planButton = document.querySelector("#plan-button");
+      const planResult = document.querySelector("#plan-result");
+
+      // -------------------------
+      // De toestand van het dashboard
+      // -------------------------
+
+      // Wat de agent koos en niet in de gewone filters past: de focus en de formatie.
+      // null = niets gekozen.
+      let agentFocus = null;
+      let agentFormation = null;
+
+      // Het gesprek met de agent, zodat hij een vorige vraag kan verfijnen.
+      const agentHistory = [];
+
+      // Uit /api/options: de namen van de posities en de eigenschappen.
+      let positionLabels = {};
+      let attributeLabels = {};
+
+      // De speler waarvoor we een vervanger zoeken ({ id, name }), of null.
+      let replacementPlayer = null;
+
+      // De tab die nu open staat.
+      let activeTab = "shortlist";
 
       // -------------------------
       // Hulpfuncties
@@ -118,20 +287,17 @@
         return element;
       }
 
-      // Voegt één regel toe aan de details van een speler, bv. "Leeftijd: 22 jaar".
-      function addDetail(details, label, value) {
-        const detail = document.createElement("div");
-        addTextElement(detail, "dt", "", label);
-        addTextElement(detail, "dd", "", value);
-        details.append(detail);
-      }
-
-      // Toont een bedrag kort: 5000000 -> "€ 5.0 mln", 750000 -> "€ 750 k".
-      function formatMarketValue(euros) {
+      // Toont een bedrag kort: 5000000 -> "€ 5,0 mln", 750000 -> "€ 750 k".
+      function formatMoney(euros) {
         if (euros >= 1000000) {
-          return "€ " + (euros / 1000000).toFixed(1) + " mln";
+          return "€ " + (euros / 1000000).toFixed(1).replace(".", ",") + " mln";
         }
         return "€ " + Math.round(euros / 1000) + " k";
+      }
+
+      // Toont een score met een komma: 69.5 -> "69,5".
+      function formatScore(score) {
+        return score.toFixed(1).replace(".", ",");
       }
 
       // Voegt een keuze toe aan een keuzelijst (<select>).
@@ -142,108 +308,31 @@
         select.append(option);
       }
 
-      // -------------------------
-      // Een spelerskaart maken
-      // -------------------------
-
-      // Maakt de balkjes die tonen hoe de rolscore is opgebouwd.
-      function renderBreakdown(player) {
-        const list = document.createElement("ul");
-        list.className = "breakdown";
-
-        for (const item of player.score_breakdown) {
-          const row = document.createElement("li");
-          addTextElement(row, "span", "breakdown-label", item.label);
-
-          // Een grijs balkje met een groen deel: hoe breder, hoe beter (0-100).
-          const bar = addTextElement(row, "span", "breakdown-bar", "");
-          const fill = addTextElement(bar, "span", "breakdown-fill", "");
-          fill.style.width = item.value + "%";
-
-          addTextElement(row, "span", "breakdown-value", item.value);
-          list.append(row);
+      // Toont een melding (laden, fout, niets gevonden). Lege tekst = melding verbergen.
+      function showMessage(text) {
+        message.textContent = text;
+        if (text === "") {
+          message.classList.add("is-hidden");
+        } else {
+          message.classList.remove("is-hidden");
         }
-
-        return list;
       }
 
-      // Maakt de kaart van één speler.
-      function renderPlayer(player, rank) {
-        const card = document.createElement("article");
-        card.className = "player-card";
-
-        // Bovenaan: het rangnummer (01, 02, ...) en de positie.
-        let rankText = String(rank);
-        if (rank < 10) {
-          rankText = "0" + rank;
+      // Zet een veld uit een formulier om naar een getal voor de URL, of "" als het leeg is.
+      function millionsToEuros(input) {
+        if (input.value === "") {
+          return "";
         }
-        const cardTop = document.createElement("div");
-        cardTop.className = "card-top";
-        addTextElement(cardTop, "span", "rank", rankText);
-        addTextElement(cardTop, "span", "position", player.position_label);
-        card.append(cardTop);
-
-        addTextElement(card, "h3", "player-name", player.name);
-        addTextElement(card, "p", "club", player.club + " · " + player.league);
-
-        const details = document.createElement("dl");
-        details.className = "player-details";
-        addDetail(details, "Rolscore", player.score.toFixed(1) + " / 100");
-        addDetail(details, "Leeftijd", player.age + " jaar");
-        addDetail(details, "Marktwaarde", formatMarketValue(player.market_value_eur));
-        addDetail(
-          details,
-          "Seizoen",
-          player.minutes + " min · " + player.goals + " G · " + player.assists + " A",
-        );
-        card.append(details);
-
-        addTextElement(card, "p", "breakdown-title", "Opbouw van de rolscore");
-        card.append(renderBreakdown(player));
-
-        return card;
-      }
-
-      // -------------------------
-      // De API aanroepen
-      // -------------------------
-
-      // Bouwt de URL voor de API op basis van de ingevulde filters.
-      // Een leeg veld betekent: niet filteren.
-      function buildUrl() {
-        let url = API_URL + "/api/recommendations?limit=12";
-
-        if (positionSelect.value !== "") {
-          url = url + "&position=" + positionSelect.value;
-        }
-        if (leagueSelect.value !== "") {
-          // encodeURIComponent maakt spaties en tekens zoals ü veilig voor een URL.
-          url = url + "&league=" + encodeURIComponent(leagueSelect.value);
-        }
-        if (maxAgeInput.value !== "") {
-          url = url + "&max_age=" + maxAgeInput.value;
-        }
-        if (maxValueInput.value !== "") {
-          // Je vult de marktwaarde in miljoen euro in; de API verwacht euro.
-          const euros = Math.round(Number(maxValueInput.value) * 1000000);
-          url = url + "&max_market_value=" + euros;
-        }
-        if (minMinutesInput.value !== "") {
-          url = url + "&min_minutes=" + minMinutesInput.value;
-        }
-
-        return url;
+        return String(Math.round(Number(input.value) * 1000000));
       }
 
       // Haalt gegevens op van de API. Gaat het mis, dan geven we de foutmelding door.
       async function fetchJson(url) {
         const response = await fetch(url);
         const result = await response.json();
-
         if (!response.ok) {
           throw new Error(result.detail);
         }
-
         return result;
       }
 
@@ -251,76 +340,784 @@
       // aankomen dan een nieuw; met het volgnummer tonen we alleen het antwoord op de laatste aanvraag.
       let latestRequest = 0;
 
-      // Haalt de aanbevelingen op en toont ze op de pagina.
-      async function loadRecommendations() {
+      // -------------------------
+      // De formatie op het veld
+      // -------------------------
+
+      // Tekent de formatie, bv. "3-4-2-1": de doelman links, dan elke linie naar rechts.
+      function drawPitch(formation) {
+        pitch.innerHTML = "";
+        const svg = "http://www.w3.org/2000/svg";
+
+        // Het veld: een rand, de middenlijn en de middencirkel.
+        const lines = [
+          ["rect", { x: 8, y: 8, width: 284, height: 174, rx: 6 }],
+          ["line", { x1: 150, y1: 8, x2: 150, y2: 182 }],
+          ["circle", { cx: 150, cy: 95, r: 22 }],
+        ];
+        for (const item of lines) {
+          const shape = document.createElementNS(svg, item[0]);
+          for (const name in item[1]) {
+            shape.setAttribute(name, item[1][name]);
+          }
+          shape.setAttribute("class", "pitch-line");
+          pitch.append(shape);
+        }
+
+        // "3-4-2-1 Attacking" -> [3, 4, 2, 1]
+        const rows = [1];
+        for (const part of formation.split(" ")[0].split("-")) {
+          rows.push(Number(part));
+        }
+
+        // Elke linie krijgt een x-positie; de spelers van een linie verdelen we over de hoogte.
+        for (let i = 0; i < rows.length; i++) {
+          const x = 30 + i * (230 / (rows.length - 1));
+          for (let j = 0; j < rows[i]; j++) {
+            const y = 95 + (j - (rows[i] - 1) / 2) * (140 / Math.max(rows[i], 2));
+            const dot = document.createElementNS(svg, "circle");
+            dot.setAttribute("cx", x);
+            dot.setAttribute("cy", y);
+            dot.setAttribute("r", 6);
+            dot.setAttribute("class", "pitch-dot");
+            pitch.append(dot);
+          }
+        }
+      }
+
+      // Vult het clubdossier met de gegevens uit een gepersonaliseerd antwoord van de API.
+      function showClub(club, squad) {
+        clubName.textContent = club.name;
+        clubLeague.textContent = club.league + " · " + club.country;
+        clubFormation.textContent = club.formation;
+        clubBudget.textContent = "± " + formatMoney(club.budget);
+
+        // Het aantal spelers per positie, bv. "CB 5".
+        let total = 0;
+        squadChips.innerHTML = "";
+        for (const code in squad) {
+          total = total + squad[code];
+          const chip = addTextElement(squadChips, "span", "squad-chip", code + " " + squad[code]);
+          chip.title = positionLabels[code];
+        }
+        clubSquad.textContent = total;
+
+        drawPitch(club.formation);
+        let source = "uit de data: de formatie die ze dit seizoen het vaakst speelden";
+        if (!club.formation_from_data) {
+          source = "gekozen door de agent";
+        }
+        pitchNote.textContent =
+          club.formation + " · " + club.defenders + " verdedigers, " + club.strikers + " spits(en) · " + source;
+      }
+
+      // -------------------------
+      // Een rij in een lijst
+      // -------------------------
+
+      // Een klein balkje van 0 tot 100, met een label ervoor.
+      function addBar(parent, label, value) {
+        const row = document.createElement("div");
+        row.className = "bar-row";
+        addTextElement(row, "span", "bar-label", label);
+        const bar = addTextElement(row, "span", "bar", "");
+        const fill = addTextElement(bar, "span", "bar-fill", "");
+        fill.style.width = value + "%";
+        addTextElement(row, "span", "bar-value", Math.round(value));
+        parent.append(row);
+      }
+
+      // Maakt één rij: rangnummer, naam, gegevens, labels en rechts een score.
+      // side is wat rechts komt: { big: "69,5", small: "score" }.
+      function makeRow(player, rank, chips, side) {
+        const row = document.createElement("article");
+        row.className = "row";
+
+        addTextElement(row, "div", "rank", rank);
+
+        const main = document.createElement("div");
+        main.className = "row-main";
+        addTextElement(main, "div", "name", player.name);
+        addTextElement(
+          main,
+          "div",
+          "meta",
+          player.club + " · " + player.position_label + " · " + player.age + " jaar · " +
+            formatMoney(player.market_value_eur) + " · " + player.minutes + " min",
+        );
+
+        const chipList = document.createElement("div");
+        chipList.className = "chips";
+        for (const chip of chips) {
+          addTextElement(chipList, "span", "chip " + chip.style, chip.text);
+        }
+        main.append(chipList);
+        row.append(main);
+
+        const right = document.createElement("div");
+        right.className = "row-side";
+        addTextElement(right, "b", "", side.big);
+        addTextElement(right, "small", "", side.small);
+        row.append(right);
+
+        return row;
+      }
+
+      // De labels die bij elke speler kunnen horen: koopje en positie-advies.
+      function modelChips(player) {
+        const chips = [];
+        if (player.is_bargain) {
+          chips.push({ style: "amber", text: "koopje · geschat " + formatMoney(player.estimated_value) });
+        }
+        if (player.via_position_advice) {
+          chips.push({ style: "green", text: "positie-advies: eigenlijk " + positionLabels[player.position] });
+        } else if (player.advised_position && player.advised_position !== player.position) {
+          chips.push({ style: "plain", text: "kan ook als " + positionLabels[player.advised_position] });
+        }
+        return chips;
+      }
+
+      // Een gepersonaliseerde speler: met de baseline-plaats, de omgeving en de opbouw van de score.
+      function personalRow(player, rank) {
+        const chips = [];
+        chips.push({ style: "plain", text: "baseline #" + player.baseline_rank + " → #" + rank });
+        if (player.score_parts.environment === 100) {
+          chips.push({ style: "green", text: "kent de competitie" });
+        }
+        for (const chip of modelChips(player)) {
+          chips.push(chip);
+        }
+
+        const row = makeRow(player, rank, chips, { big: formatScore(player.score), small: "score voor de club" });
+
+        // De opbouw: klik op de rij om ze te tonen of te verbergen.
+        const details = document.createElement("div");
+        details.className = "row-details is-hidden";
+        addBar(details, "Tactiek (formatie)", player.score_parts.tactic);
+        addBar(details, "Speelstijl (cosine)", player.score_parts.style);
+        addBar(details, "Omgeving", player.score_parts.environment);
+        addTextElement(details, "p", "details-title", "Eigenschappen die meetellen voor de tactiek");
+        for (const item of player.score_breakdown) {
+          addBar(details, item.label + " (" + Math.round(item.weight * 100) + "%)", item.value);
+        }
+        row.append(details);
+        row.addEventListener("click", function () {
+          details.classList.toggle("is-hidden");
+        });
+        return row;
+      }
+
+      // Een speler uit de baseline: alleen zijn rolscore.
+      function baselineRow(player, rank) {
+        return makeRow(player, rank, [], { big: formatScore(player.score), small: "rolscore" });
+      }
+
+      // -------------------------
+      // Tab 1: de shortlist
+      // -------------------------
+
+      // Bouwt de URL voor de shortlist. Met withClub = true de gepersonaliseerde lijst.
+      function buildShortlistUrl(withClub) {
+        let url = API_URL + "/api/recommendations?limit=" + LIMIT;
+
+        if (withClub) {
+          // encodeURIComponent maakt spaties en tekens zoals ü veilig voor een URL.
+          url = url + "&club=" + encodeURIComponent(clubSelect.value);
+          if (agentFocus !== null) {
+            url = url + "&focus=" + agentFocus.join(",");
+          }
+          if (agentFormation !== null) {
+            url = url + "&formation=" + agentFormation;
+          }
+        }
+        if (positionSelect.value !== "") {
+          url = url + "&position=" + positionSelect.value;
+        }
+        if (leagueSelect.value !== "") {
+          url = url + "&league=" + encodeURIComponent(leagueSelect.value);
+        }
+        if (maxAgeInput.value !== "") {
+          url = url + "&max_age=" + maxAgeInput.value;
+        }
+        // Leeg = voor de club het budget van de club (de API kiest dat zelf).
+        if (maxValueInput.value !== "") {
+          url = url + "&max_market_value=" + millionsToEuros(maxValueInput);
+        }
+        if (minMinutesInput.value !== "") {
+          url = url + "&min_minutes=" + minMinutesInput.value;
+        }
+        return url;
+      }
+
+      async function loadShortlist() {
         latestRequest = latestRequest + 1;
         const thisRequest = latestRequest;
-
-        // Tonen dat er geladen wordt. Online kan de eerste keer tot een minuut
-        // duren, omdat Azure de containers dan eerst moet starten.
-        message.textContent = "Aanbevelingen laden…";
-        message.classList.remove("is-hidden");
+        showMessage("Laden… Online kan de eerste keer tot een minuut duren.");
 
         try {
-          const result = await fetchJson(buildUrl());
+          const personal = await fetchJson(buildShortlistUrl(true));
+          let baseline = null;
+          if (compareToggle.checked) {
+            baseline = await fetchJson(buildShortlistUrl(false));
+          }
 
           // Intussen is er een nieuwere aanvraag gestart: dit antwoord negeren.
           if (thisRequest !== latestRequest) {
             return;
           }
 
-          // Oude kaarten weghalen en de nieuwe toevoegen.
-          playerGrid.innerHTML = "";
+          showClub(personal.club, personal.squad);
+          personalTitle.firstChild.textContent = "Voor " + personal.club.name + " ";
+          shortlistCount.textContent =
+            personal.count + " van " + personal.total_matching + " kandidaten · max. " +
+            formatMoney(personal.club.budget) + " als je niets invult";
+
+          personalList.innerHTML = "";
           let rank = 1;
-          for (const player of result.recommendations) {
-            playerGrid.append(renderPlayer(player, rank));
+          for (const player of personal.recommendations) {
+            personalList.append(personalRow(player, rank));
             rank = rank + 1;
           }
 
-          resultCount.textContent = result.count + " van " + result.total_matching + " spelers";
-
-          if (result.count === 0) {
-            message.textContent = "Geen spelers voldoen aan deze filters.";
-            message.classList.remove("is-hidden");
+          baselineList.innerHTML = "";
+          if (baseline !== null) {
+            baselineColumn.classList.remove("is-hidden");
+            rank = 1;
+            for (const player of baseline.recommendations) {
+              baselineList.append(baselineRow(player, rank));
+              rank = rank + 1;
+            }
           } else {
-            message.textContent = "";
-            message.classList.add("is-hidden");
+            baselineColumn.classList.add("is-hidden");
+          }
+
+          if (personal.count === 0) {
+            showMessage("Geen spelers voldoen aan deze filters.");
+          } else {
+            showMessage("");
           }
         } catch (error) {
           if (thisRequest !== latestRequest) {
             return;
           }
-          playerGrid.innerHTML = "";
-          resultCount.textContent = "";
-          message.textContent = "Aanbevelingen konden niet worden geladen: " + error.message;
-          message.classList.remove("is-hidden");
+          showMessage("De shortlist kon niet worden geladen: " + error.message);
         }
       }
 
-      // Vult de keuzelijsten voor positie en competitie.
-      async function loadFilterOptions() {
-        const options = await fetchJson(API_URL + "/api/options");
+      // -------------------------
+      // Tab 2: vervanger zoeken (KNN)
+      // -------------------------
 
-        // options.positions is een object, bv. { "GK": "Doelman", "CB": ... }
-        for (const code in options.positions) {
-          addOption(positionSelect, code, options.positions[code]);
+      // Bij het typen: spelers voorstellen waarvan de naam past.
+      async function suggestPlayers() {
+        const text = replacementSearch.value.trim();
+        replacementSuggestions.innerHTML = "";
+        if (text.length < 2) {
+          return;
+        }
+        try {
+          const result = await fetchJson(API_URL + "/api/players/search?q=" + encodeURIComponent(text));
+          for (const player of result.players) {
+            const button = addTextElement(
+              replacementSuggestions,
+              "button",
+              "suggestion",
+              player.name + " · " + player.club + " · " + player.position_label,
+            );
+            button.type = "button";
+            button.addEventListener("click", function () {
+              chooseReplacementPlayer(player.id, player.name);
+            });
+          }
+        } catch (error) {
+          showMessage("Zoeken mislukt: " + error.message);
+        }
+      }
+
+      function chooseReplacementPlayer(id, name) {
+        replacementPlayer = { id: id, name: name };
+        replacementSearch.value = name;
+        replacementSuggestions.innerHTML = "";
+        loadReplacements();
+      }
+
+      async function loadReplacements() {
+        if (replacementPlayer === null) {
+          replacementList.innerHTML = "";
+          return;
+        }
+        latestRequest = latestRequest + 1;
+        const thisRequest = latestRequest;
+        showMessage("Vervangers zoeken…");
+
+        let url = API_URL + "/api/replacements?k=6&player_id=" + replacementPlayer.id;
+        if (replacementAge.value !== "") {
+          url = url + "&max_age=" + replacementAge.value;
+        }
+        if (replacementValue.value !== "") {
+          url = url + "&max_market_value=" + millionsToEuros(replacementValue);
         }
 
-        // options.leagues is een lijst, bv. ["Bundesliga", "Eredivisie", ...]
-        for (const league of options.leagues) {
-          addOption(leagueSelect, league, league);
+        try {
+          const result = await fetchJson(url);
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          replacementList.innerHTML = "";
+          addTextElement(
+            replacementList,
+            "p",
+            "muted",
+            "Spelers die het meest lijken op " + result.player.name + " (" + result.player.club + ", " +
+              formatMoney(result.player.market_value_eur) + "):",
+          );
+          let rank = 1;
+          for (const player of result.replacements) {
+            replacementList.append(
+              makeRow(player, rank, modelChips(player), { big: formatScore(player.similarity) + "%", small: "gelijkenis" }),
+            );
+            rank = rank + 1;
+          }
+          if (result.replacements.length === 0) {
+            showMessage("Geen vervangers met deze filters.");
+          } else {
+            showMessage("");
+          }
+        } catch (error) {
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          showMessage("Vervangers konden niet worden geladen: " + error.message);
         }
+      }
+
+      // -------------------------
+      // Tab 3: koopjesradar (neuraal netwerk)
+      // -------------------------
+
+      async function loadBargains() {
+        latestRequest = latestRequest + 1;
+        const thisRequest = latestRequest;
+        showMessage("Koopjes zoeken…");
+
+        let url = API_URL + "/api/bargains?limit=" + LIMIT + "&club=" + encodeURIComponent(clubSelect.value);
+        if (bargainPosition.value !== "") {
+          url = url + "&position=" + bargainPosition.value;
+        }
+        if (bargainAge.value !== "") {
+          url = url + "&max_age=" + bargainAge.value;
+        }
+
+        try {
+          const result = await fetchJson(url);
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          showClub(result.club, result.squad);
+          bargainList.innerHTML = "";
+          let rank = 1;
+          for (const player of result.recommendations) {
+            const chips = [{
+              style: "amber",
+              text: formatMoney(player.market_value_eur) + " → geschat " + formatMoney(player.estimated_value),
+            }];
+            const ratio = String(player.value_ratio).replace(".", ",");
+            bargainList.append(makeRow(player, rank, chips, { big: "× " + ratio, small: "meer waard" }));
+            rank = rank + 1;
+          }
+          if (result.recommendations.length === 0) {
+            showMessage("Geen koopjes met deze filters.");
+          } else {
+            showMessage("");
+          }
+        } catch (error) {
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          showMessage("Koopjes konden niet worden geladen: " + error.message);
+        }
+      }
+
+      // -------------------------
+      // Tab 4: transferplan (genetisch algoritme)
+      // -------------------------
+
+      // De aangevinkte posities, bv. ["FB", "AM", "ST"].
+      function checkedPositions() {
+        const positions = [];
+        for (const box of planPositions.querySelectorAll("input")) {
+          if (box.checked) {
+            positions.push(box.value);
+          }
+        }
+        return positions;
+      }
+
+      // Tekent hoe de beste en de gemiddelde fitness evolueren per generatie.
+      function drawHistory(parent, history) {
+        const svg = "http://www.w3.org/2000/svg";
+        const chart = document.createElementNS(svg, "svg");
+        chart.setAttribute("viewBox", "0 0 300 110");
+        chart.setAttribute("class", "history");
+
+        let lowest = history[0].average;
+        let highest = history[0].best;
+        for (const point of history) {
+          lowest = Math.min(lowest, point.average);
+          highest = Math.max(highest, point.best);
+        }
+
+        // Van een generatie en een fitness naar een punt op de grafiek.
+        function toPoint(index, value) {
+          const x = 10 + index * (280 / (history.length - 1));
+          const y = 100 - ((value - lowest) / (highest - lowest || 1)) * 90;
+          return x.toFixed(1) + "," + y.toFixed(1);
+        }
+
+        const series = [["best", "history-best"], ["average", "history-average"]];
+        for (const item of series) {
+          const points = [];
+          for (let i = 0; i < history.length; i++) {
+            points.push(toPoint(i, history[i][item[0]]));
+          }
+          const line = document.createElementNS(svg, "polyline");
+          line.setAttribute("points", points.join(" "));
+          line.setAttribute("class", item[1]);
+          chart.append(line);
+        }
+        parent.append(chart);
+      }
+
+      async function loadPlan(event) {
+        if (event) {
+          // Een formulier herlaadt standaard de pagina; dat willen we niet.
+          event.preventDefault();
+        }
+        const positions = checkedPositions();
+        if (positions.length === 0 || positions.length > 4) {
+          showMessage("Kies 1 tot 4 posities.");
+          return;
+        }
+
+        latestRequest = latestRequest + 1;
+        const thisRequest = latestRequest;
+        showMessage("Het algoritme zoekt het beste plan…");
+        planButton.disabled = true;
+
+        let url = API_URL + "/api/transfer-plan?club=" + encodeURIComponent(clubSelect.value) +
+          "&positions=" + positions.join(",") + "&budget=" + millionsToEuros(planBudget);
+        if (planAge.value !== "") {
+          url = url + "&max_age=" + planAge.value;
+        }
+
+        try {
+          const plan = await fetchJson(url);
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          planResult.innerHTML = "";
+
+          const summary = document.createElement("div");
+          summary.className = "plan-summary";
+          addTextElement(summary, "b", "", formatMoney(plan.total_cost) + " van " + formatMoney(plan.budget));
+          let status = "binnen het budget";
+          if (!plan.within_budget) {
+            status = "over het budget: verhoog het budget of kies minder posities";
+          }
+          addTextElement(summary, "span", "muted", " · " + status);
+          planResult.append(summary);
+
+          const list = document.createElement("div");
+          list.className = "list";
+          let rank = 1;
+          for (const player of plan.players) {
+            list.append(
+              makeRow(player, rank, modelChips(player), { big: formatScore(player.score), small: positionLabels[player.role] }),
+            );
+            rank = rank + 1;
+          }
+          planResult.append(list);
+
+          addTextElement(
+            planResult,
+            "p",
+            "muted small",
+            "Fitness per generatie: beste plan (amber) en gemiddelde van de populatie (groen). " +
+              "Generatie 1: " + plan.history[0].average + " gemiddeld, generatie " + plan.history.length +
+              ": " + plan.history[plan.history.length - 1].average + ".",
+          );
+          drawHistory(planResult, plan.history);
+          showMessage("");
+        } catch (error) {
+          if (thisRequest !== latestRequest) {
+            return;
+          }
+          showMessage("Het plan kon niet worden gemaakt: " + error.message);
+        }
+        planButton.disabled = false;
+      }
+
+      // -------------------------
+      // Tabs
+      // -------------------------
+
+      // Toont één tab en laadt de gegevens ervan.
+      function openTab(name) {
+        activeTab = name;
+        for (const button of document.querySelectorAll(".tab")) {
+          button.classList.toggle("is-active", button.dataset.tab === name);
+        }
+        for (const panel of document.querySelectorAll(".tab-panel")) {
+          panel.classList.toggle("is-hidden", panel.id !== "tab-" + name);
+        }
+        loadActiveTab();
+      }
+
+      // Laadt de gegevens van de tab die open staat (bv. na een andere club kiezen).
+      function loadActiveTab() {
+        if (activeTab === "shortlist") {
+          loadShortlist();
+        } else if (activeTab === "replacement") {
+          loadReplacements();
+        } else if (activeTab === "bargains") {
+          loadBargains();
+        } else {
+          planResult.innerHTML = "";
+          showMessage("");
+        }
+      }
+
+      // -------------------------
+      // De AI-agent
+      // -------------------------
+
+      // De filters die nu op het dashboard staan, zoals de agent ze verwacht.
+      function currentFilters() {
+        const filters = { club: clubSelect.value, tab: activeTab, focus: agentFocus, formation: agentFormation };
+        if (positionSelect.value !== "") {
+          filters.position = positionSelect.value;
+        }
+        if (leagueSelect.value !== "") {
+          filters.league = leagueSelect.value;
+        }
+        if (maxAgeInput.value !== "") {
+          filters.max_age = Number(maxAgeInput.value);
+        }
+        if (maxValueInput.value !== "") {
+          filters.max_market_value = Number(millionsToEuros(maxValueInput));
+        }
+        return filters;
+      }
+
+      // Zet een getal in een veld, of maakt het veld leeg.
+      function setNumber(input, value) {
+        if (value === undefined || value === null) {
+          input.value = "";
+        } else {
+          input.value = value;
+        }
+      }
+
+      // Zet een bedrag in euro in een veld in miljoen, of maakt het veld leeg.
+      function setMillions(input, euros) {
+        if (euros === undefined || euros === null) {
+          input.value = "";
+        } else {
+          input.value = euros / 1000000;
+        }
+      }
+
+      // Na het antwoord van de agent: de juiste tab openen met de argumenten die hij koos.
+      function applyAgentChoice(tool, args) {
+        if (args.club) {
+          clubSelect.value = args.club;
+        }
+
+        if (tool === "zoek_spelers") {
+          positionSelect.value = args.position || "";
+          leagueSelect.value = args.league || "";
+          setNumber(maxAgeInput, args.max_age);
+          setMillions(maxValueInput, args.max_market_value);
+          setNumber(minMinutesInput, args.min_minutes);
+          agentFocus = null;
+          agentFormation = null;
+          if (args.focus && args.focus.length > 0) {
+            agentFocus = args.focus;
+          }
+          if (args.formation) {
+            agentFormation = args.formation;
+          }
+          showAgentWishes();
+          openTab("shortlist");
+        } else if (tool === "zoek_vervanger") {
+          setNumber(replacementAge, args.max_age);
+          setMillions(replacementValue, args.max_market_value);
+          replacementPlayer = { id: args.player_id, name: args.player_name };
+          replacementSearch.value = args.player_name;
+          openTab("replacement");
+        } else if (tool === "zoek_koopjes") {
+          bargainPosition.value = args.position || "";
+          setNumber(bargainAge, args.max_age);
+          openTab("bargains");
+        } else if (tool === "maak_transferplan") {
+          for (const box of planPositions.querySelectorAll("input")) {
+            box.checked = args.positions.includes(box.value);
+          }
+          setMillions(planBudget, args.budget);
+          setNumber(planAge, args.max_age);
+          openTab("plan");
+          loadPlan(null);
+        }
+      }
+
+      // Toont de focus en de formatie die de agent koos, bv. "Focus: Spelinzicht, Dribbelen".
+      function showAgentWishes() {
+        const parts = [];
+        if (agentFocus !== null) {
+          const labels = [];
+          for (const attribute of agentFocus) {
+            labels.push(attributeLabels[attribute]);
+          }
+          parts.push("Focus van de agent: " + labels.join(", "));
+        }
+        if (agentFormation !== null) {
+          parts.push("formatie " + agentFormation);
+        }
+        if (parts.length === 0) {
+          agentWishes.classList.add("is-hidden");
+        } else {
+          agentWishesText.textContent = parts.join(" · ");
+          agentWishes.classList.remove("is-hidden");
+        }
+      }
+
+      // Stuurt een vraag naar de agent.
+      async function askAgent(event) {
+        event.preventDefault();
+        const question = agentInput.value.trim();
+        if (question === "") {
+          return;
+        }
+
+        agentButton.disabled = true;
+        agentAnswer.classList.remove("is-hidden");
+        agentReply.textContent = "De scout denkt na…";
+        agentSteps.innerHTML = "";
+
+        try {
+          // POST: we sturen gegevens mee in de body, als JSON.
+          const response = await fetch(API_URL + "/api/agent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: question, history: agentHistory, filters: currentFilters() }),
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.detail);
+          }
+
+          agentReply.textContent = result.reply;
+          for (const step of result.steps) {
+            const item = document.createElement("li");
+            addTextElement(item, "strong", "", step.stap + " ");
+            addTextElement(item, "span", "", step.tekst);
+            agentSteps.append(item);
+          }
+
+          // Het gesprek onthouden voor de volgende vraag.
+          agentHistory.push({ role: "user", content: question });
+          agentHistory.push({ role: "assistant", content: result.reply });
+          agentInput.value = "";
+
+          if (result.tool !== null) {
+            applyAgentChoice(result.tool, result.arguments);
+          }
+        } catch (error) {
+          agentReply.textContent = "De scout kon niet antwoorden: " + error.message;
+        }
+        agentButton.disabled = false;
+      }
+
+      function clearAgentWishes() {
+        agentFocus = null;
+        agentFormation = null;
+        showAgentWishes();
+        loadShortlist();
       }
 
       // -------------------------
       // Starten
       // -------------------------
 
-      // Bij elke wijziging van een filter halen we nieuwe aanbevelingen op.
-      filters.addEventListener("input", loadRecommendations);
+      // Vult de keuzelijsten met de gegevens van de API.
+      async function loadOptions() {
+        const options = await fetchJson(API_URL + "/api/options");
+        positionLabels = options.positions;
+        attributeLabels = options.attributes;
 
-      loadFilterOptions();
-      loadRecommendations();
+        for (const club of options.clubs) {
+          addOption(clubSelect, club, club);
+        }
+        clubSelect.value = DEFAULT_CLUB;
+
+        for (const code in options.positions) {
+          addOption(positionSelect, code, options.positions[code]);
+          addOption(bargainPosition, code, options.positions[code]);
+
+          // Een vinkje per positie voor het transferplan.
+          const label = document.createElement("label");
+          label.className = "check";
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.value = code;
+          box.checked = code === "FB" || code === "AM" || code === "ST";
+          label.append(box);
+          label.append(" " + options.positions[code]);
+          planPositions.append(label);
+        }
+
+        for (const league of options.leagues) {
+          addOption(leagueSelect, league, league);
+        }
+
+        if (!options.agent_available) {
+          agentInput.disabled = true;
+          agentButton.disabled = true;
+          agentInput.placeholder = "De AI-agent is niet ingesteld (geen AI_API_KEY).";
+        }
+      }
+
+      async function start() {
+        try {
+          await loadOptions();
+        } catch (error) {
+          showMessage("De app kon niet starten: " + error.message);
+          return;
+        }
+        loadShortlist();
+      }
+
+      // Wat er gebeurt als je iets aanklikt of invult.
+      clubSelect.addEventListener("change", loadActiveTab);
+      shortlistFilters.addEventListener("input", loadShortlist);
+      compareToggle.addEventListener("change", loadShortlist);
+      replacementSearch.addEventListener("input", suggestPlayers);
+      replacementAge.addEventListener("input", loadReplacements);
+      replacementValue.addEventListener("input", loadReplacements);
+      replacementFilters.addEventListener("submit", function (event) {
+        event.preventDefault();
+      });
+      bargainFilters.addEventListener("input", loadBargains);
+      planForm.addEventListener("submit", loadPlan);
+      agentForm.addEventListener("submit", askAgent);
+      agentClear.addEventListener("click", clearAgentWishes);
+      for (const button of document.querySelectorAll(".tab")) {
+        button.addEventListener("click", function () {
+          openTab(button.dataset.tab);
+        });
+      }
+
+      start();
     </script>
   </body>
 </html>
