@@ -15,8 +15,33 @@
   --green: #7fae7a;
   --green-soft: #26322a;
   --pitch: #24302a;
+  --pitch-line: rgb(255 255 255 / 22%);
+  --hover: #5a4f45;
+  --on-amber: #2a1d0c;
   --serif: Fraunces, Georgia, serif;
   --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/*
+  Licht thema: dezelfde namen, andere kleuren.
+  De JavaScript zet data-theme="light" op <html> als je op de knop klikt.
+*/
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f1ea;
+  --panel: #fffaf3;
+  --panel-2: #f0e8dc;
+  --text: #2a231d;
+  --muted: #76695b;
+  --line: #e2d8ca;
+  --amber: #b26a1b;
+  --amber-soft: #f6e6cc;
+  --green: #4f7f4a;
+  --green-soft: #e2eedd;
+  --pitch: #dce8d4;
+  --pitch-line: rgb(42 35 29 / 18%);
+  --hover: #c9b9a4;
+  --on-amber: #fffaf3;
 }
 
 * {
@@ -112,6 +137,48 @@ button:focus-visible {
   min-width: 260px;
 }
 
+/* Rechts bovenaan: de club en de knop voor licht/donker naast elkaar. */
+.top-right {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.theme-button {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--amber);
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  border-color: var(--hover);
+}
+
+.theme-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Donker: de zon tonen (klik = licht). Licht: de maan tonen (klik = donker). */
+.icon-moon,
+:root[data-theme="light"] .icon-sun {
+  display: none;
+}
+
+:root[data-theme="light"] .icon-moon {
+  display: block;
+}
+
 /* -------------------------
    De agent
    ------------------------- */
@@ -138,7 +205,7 @@ button:focus-visible {
   border: 0;
   border-radius: 11px;
   background: var(--amber);
-  color: #2a1d0c;
+  color: var(--on-amber);
   font: 700 14px var(--sans);
   cursor: pointer;
   white-space: nowrap;
@@ -262,7 +329,7 @@ button:focus-visible {
 
 .pitch-line {
   fill: none;
-  stroke: rgb(255 255 255 / 22%);
+  stroke: var(--pitch-line);
 }
 
 .pitch-dot {
@@ -472,7 +539,7 @@ button:focus-visible {
 }
 
 .row:hover {
-  border-color: #5a4f45;
+  border-color: var(--hover);
 }
 
 .rank {
@@ -705,5 +772,13 @@ footer {
 
   .club-picker input {
     min-width: 0;
+  }
+
+  .top-right {
+    width: 100%;
+  }
+
+  .club-picker {
+    flex: 1;
   }
 }

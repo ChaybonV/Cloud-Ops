@@ -14,6 +14,11 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600;700&display=swap"
     >
     <link rel="stylesheet" href="/styles.css">
+    <script>
+      if (localStorage.getItem("theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
   </head>
   <body>
     <main class="page">
@@ -23,10 +28,22 @@
           <div class="brand">Scout<span>/</span>Recommender</div>
           <p class="tagline">Spelers die passen bij jouw club, niet alleen de beste.</p>
         </div>
-        <label class="club-picker">
-          <span>Club</span>
-          <input id="club" type="text" list="club-options" placeholder="Typ een club, bv. Brugge" autocomplete="off">
-        </label>
+        <div class="top-right">
+          <label class="club-picker">
+            <span>Club</span>
+            <input id="club" type="text" list="club-options" placeholder="Typ een club, bv. Brugge" autocomplete="off">
+          </label>
+          <!-- Een zon in het donkere thema, een maan in het lichte thema. De CSS toont er telkens één. -->
+          <button id="theme-button" class="theme-button" type="button">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+            </svg>
+          </button>
+        </div>
         <!--
           Een datalist geeft suggesties terwijl je typt in een invulveld met list="...".
           De keuzes vullen we in de JavaScript met de gegevens van de API.
@@ -166,9 +183,7 @@
 
       <footer>
         Seizoen 2025/26 · eigenschappen: EA Sports FC 26 · marktwaarde, cijfers, historiek en
-        formaties: Transfermarkt<br>
-        Modellen uit het AI-vak: cosine (les 8), KNN (les 5), beslissingsboom (les 6),
-        neuraal netwerk (les 10), genetisch algoritme (les 3) · agent: Google Gemini (les 12)
+        formaties: Transfermarkt
       </footer>
     </main>
 
@@ -1167,7 +1182,33 @@
         }
       }
 
+      // Licht of donker (donker is de standaard). Het pictogram wisselt via de CSS,
+      // hier zetten we alleen de tekst die je ziet als je met de muis over de knop gaat.
+      const themeButton = document.getElementById("theme-button");
+
+      function showThemeButton() {
+        if (document.documentElement.dataset.theme === "light") {
+          themeButton.title = "Donker thema";
+        } else {
+          themeButton.title = "Licht thema";
+        }
+        themeButton.setAttribute("aria-label", themeButton.title);
+      }
+
+      function switchTheme() {
+        if (document.documentElement.dataset.theme === "light") {
+          delete document.documentElement.dataset.theme;
+          localStorage.setItem("theme", "dark");
+        } else {
+          document.documentElement.dataset.theme = "light";
+          localStorage.setItem("theme", "light");
+        }
+        showThemeButton();
+      }
+
       // Wat er gebeurt als je iets aanklikt of invult.
+      themeButton.addEventListener("click", switchTheme);
+      showThemeButton();
       clubInput.addEventListener("input", chooseClub);
       clubInput.addEventListener("change", restoreClub);
       clubInput.addEventListener("focus", function () {
