@@ -541,7 +541,11 @@
       // Een gepersonaliseerde speler: met de baseline-plaats, de omgeving en de opbouw van de score.
       function personalRow(player, rank) {
         const chips = [];
-        chips.push({ style: "plain", text: "baseline #" + player.baseline_rank + " → #" + rank });
+        if (player.baseline_rank === null) {
+          chips.push({ style: "plain", text: "niet in baseline → #" + rank });
+        } else {
+          chips.push({ style: "plain", text: "baseline #" + player.baseline_rank + " → #" + rank });
+        }
         if (player.score_parts.environment === 100) {
           chips.push({ style: "green", text: "kent de competitie" });
         }

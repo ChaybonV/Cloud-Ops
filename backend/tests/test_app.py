@@ -284,6 +284,21 @@ def test_raadt_geen_eigen_spelers_aan_en_toont_de_baseline_plaats():
         assert set(player["score_parts"]) == {"tactic", "style", "environment"}
 
 
+def test_baseline_plaats_klopt_met_de_baseline_lijst():
+    baseline = recommend(players, "CB", None, 22, None, 900, len(players))
+    places = {}
+    for rank, player in enumerate(baseline["recommendations"], start=1):
+        places[player["id"]] = rank
+
+    result = recommend_for_club(players, clubs, "Como 1907", "CB", None, 22, None, 900, 10)
+    assert result["club"]["budget_used"]
+    for player in result["recommendations"]:
+        if player["via_position_advice"]:
+            assert player["baseline_rank"] is None
+        else:
+            assert player["baseline_rank"] == places[player["id"]]
+
+
 # =============================================================================
 # Deel 3: de API (main.py)
 # =============================================================================

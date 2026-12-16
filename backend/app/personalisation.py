@@ -35,7 +35,7 @@ from app.recommender import (
     ROLE_PROFILES,
     get_market_value,
     passes_filters,
-    role_score,
+    recommend,
 )
 
 # De gewichten van de drie scores (samen 1). Omdat de tactiekscores dicht bij
@@ -398,13 +398,21 @@ def recommend_for_club(
     else:
         formation_from_data = False
 
+    # Stap 1: de plaats van elke speler in de baseline, precies zoals de baseline-kolom ze toont: met de filters van de gebruiker, zonder het budget van de club en met alle clubs.
+    baseline = recommend(players, position, league, max_age, max_market_value, min_minutes, len(players))
+    baseline_rank = {}
+    rank = 1
+    for player in baseline["recommendations"]:
+        baseline_rank[player["id"]] = rank
+        rank = rank + 1
+
     budget = club_budget(players, club_name)
     budget_used = False
     if use_budget and max_market_value is None and budget is not None:
         max_market_value = budget
         budget_used = True
 
-    # Stap 1: filteren. Spelers van de club zelf raden we niet aan.
+    # Stap 2: filteren. Spelers van de club zelf raden we niet aan.
     candidates = []
     for player in players:
         if player["club"] == club_name:
@@ -413,16 +421,6 @@ def recommend_for_club(
             continue
         if passes_filters(player, None, league, max_age, max_market_value, min_minutes):
             candidates.append(player)
-
-    # Stap 2: de plaats van elke speler in de baseline (zelfde sortering als recommend()).
-    baseline_order = list(candidates)
-    baseline_order.sort(key=get_market_value)
-    baseline_order.sort(key=role_score, reverse=True)
-    baseline_rank = {}
-    rank = 1
-    for player in baseline_order:
-        baseline_rank[player["id"]] = rank
-        rank = rank + 1
 
     # Stap 3: per positie het profiel en de stijl van de club, één keer berekenen.
     profiles = {}
@@ -449,7 +447,7 @@ def recommend_for_club(
         result["via_position_advice"] = role != player["position"]
         result["score"] = round(total, 1)
         result["score_parts"] = {"tactic": tactic, "style": style, "environment": environment}
-        result["baseline_rank"] = baseline_rank[player["id"]]
+        result["baseline_rank"] = baseline_rank.get(player["id"])
         results.append(result)
 
     # Stap 5: sorteren op de gepersonaliseerde score; bij gelijke score de goedkoopste eerst.
