@@ -10,6 +10,12 @@ services:
       # Poort op je pc : poort in de container.
       # Het dashboard verwacht de API op poort 8000 (zie API_URL in frontend/index.html).
       - "8000:8000"
+    # De instellingen van de AI-agent, uit .env. Zonder .env is de sleutel leeg:
+    # de app werkt dan gewoon, alleen de agent niet.
+    environment:
+      AI_ENDPOINT: ${AI_ENDPOINT:-https://generativelanguage.googleapis.com/v1beta/openai/}
+      AI_MODEL: ${AI_MODEL:-gemini-3.5-flash-lite}
+      AI_API_KEY: ${AI_API_KEY:-}
 
   # Het dashboard, gebouwd met frontend/Dockerfile.
   frontend:
