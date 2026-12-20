@@ -1,14 +1,7 @@
 """Positie-advies met een beslissingsboom (AI-vak, les 6).
 
-De boom leert uit de eigenschappen van alle spelers op welke positie ze
-spelen. Hij stelt telkens één vraag, bv. "tackles <= 68?", en kiest de vraag
-die de groepen het zuiverst maakt (Gini). Voorspelt de boom voor een speler
-een andere positie dan zijn eigen positie, dan is dat een positie-advies:
-bv. een vleugelspeler met het profiel van een vleugelverdediger.
-
-Het trainen gebeurt één keer met scripts/train_models.py. De boom wordt
-bewaard als dictionaries in data/models.json; de app gebruikt alleen predict.
-Doelmannen doen niet mee: dat is altijd een aparte positie.
+De boom leert uit de eigenschappen op welke positie een speler speelt. Voorspelt
+hij een andere positie dan de eigen positie, dan is dat een positie-advies.
 """
 
 # De eigenschappen waarop de boom vragen mag stellen.
@@ -23,9 +16,7 @@ MAX_DEPTH = 5     # hoogstens 5 vragen na elkaar
 MIN_SAMPLES = 30  # een groep van minder dan 30 spelers knippen we niet meer
 
 
-# =============================================================================
-# Blok 1: hoe zuiver is een groep? (Gini)
-# =============================================================================
+# --- Blok 1: hoe zuiver is een groep? (Gini) ---
 
 
 def count_labels(samples):
@@ -63,9 +54,7 @@ def gini(samples):
     return 1 - sum_squares
 
 
-# =============================================================================
-# Blok 2: de beste vraag
-# =============================================================================
+# --- Blok 2: de beste vraag ---
 
 
 def split(samples, feature, threshold):
@@ -94,7 +83,6 @@ def best_split(samples):
     """Probeert elk kenmerk en elke drempel, en onthoudt de vraag met de grootste winst."""
     best = {"feature": None, "threshold": 0, "gain": 0}
     for feature in range(len(FEATURES)):
-        # Alle verschillende waarden van dit kenmerk, van klein naar groot.
         values = []
         for sample in samples:
             if sample["features"][feature] not in values:
@@ -109,9 +97,7 @@ def best_split(samples):
     return best
 
 
-# =============================================================================
-# Blok 3: de boom bouwen en voorspellen
-# =============================================================================
+# --- Blok 3: de boom bouwen en voorspellen ---
 
 
 def build(samples, depth):

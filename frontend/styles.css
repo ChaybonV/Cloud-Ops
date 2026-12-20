@@ -133,6 +133,10 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
+input:invalid {
+  border-color: #d9694f;
+}
+
 .club-picker input {
   min-width: 260px;
 }

@@ -1,15 +1,8 @@
-"""Traint de AI-modellen en bewaart ze in data/models.json.
+"""Traint de beslissingsboom en het neurale netwerk en bewaart ze in data/models.json.
 
-Uitvoeren vanuit de map backend, na build_dataset.py:
+Uitvoeren vanuit de map backend: python scripts/train_models.py
 
-    python scripts/train_models.py
-
-1. De beslissingsboom (les 6): op welke positie past een speler?
-2. Het neurale netwerk (les 10): wat zou een speler waard moeten zijn?
-
-Eerst testen we elk model eerlijk: we trainen op 80% van de spelers en meten
-op de 20% die het model nooit zag (zoals train_test_split in Data Science).
-Daarna trainen we opnieuw op alle spelers en bewaren we dat model.
+Eerst meten we op 20% testspelers die het model niet zag, daarna trainen we op alle spelers.
 """
 
 import json

@@ -1,26 +1,12 @@
-"""De AI-agent: zet een vraag in gewone taal om naar de juiste tool.
+"""De AI-agent: zet een vraag in gewone taal om naar de juiste tool (AI-vak, les 12).
 
-Zoals in les 12 van het AI-vak:
+Het taalmodel (Google Gemini) voert zelf niets uit. Het kiest een tool en de
+argumenten als JSON (function calling). Onze code voert de tool uit.
 
-- Tool kiezen: de agent heeft vier tools (zoeken, vervanger, koopjes,
-  transferplan). Het taalmodel leest de beschrijving van elke tool en kiest de
-  tool die bij de vraag past.
-- Function calling: het taalmodel voert zelf niets uit. Het antwoordt met de
-  naam van een tool en de argumenten als JSON, bv.
-  { "position": "AM", "max_age": 22 }. Onze code voert de tool uit en geeft
-  het resultaat terug.
-- Sense -> Plan -> Act -> Learn:
-    Sense: de vraag en de huidige filters lezen.
-    Plan:  het taalmodel kiest een tool en de argumenten.
-    Act:   onze code voert de tool uit.
-    Learn: 0 resultaten of een fout? Dan past het model zijn plan aan en
-           probeert het opnieuw, tot MAX_STEPS. Lukt het dan nog niet, dan stopt
-           de agent en moet de gebruiker zijn vraag aanpassen.
-
-Het taalmodel is Google Gemini. We praten ermee via het openai-pakket: Gemini
-begrijpt hetzelfde formaat (de "OpenAI-compatibele" API). Het adres, het model
-en de sleutel komen uit omgevingsvariabelen (lokaal uit .env, online uit
-Azure), nooit uit de code.
+Sense: de vraag en de huidige filters lezen.
+Plan:  het taalmodel kiest een tool en de argumenten.
+Act:   onze code voert de tool uit.
+Learn: bij een fout of 0 resultaten probeert het model opnieuw, tot MAX_STEPS.
 """
 
 import json
@@ -32,7 +18,7 @@ from openai import OpenAI
 
 from app import knn, transfer_plan
 from app.personalisation import find_bargains, is_valid_formation, recommend_for_club
-from app.recommender import ATTRIBUTE_LABELS, POSITION_LABELS
+from app.recommender import ATTRIBUTE_LABELS, MAX_AGE, MIN_AGE, POSITION_LABELS
 
 # Hoe vaak het model maximaal mag nadenken en een tool gebruiken voor één vraag.
 MAX_STEPS = 4
@@ -74,12 +60,15 @@ Regels:
 - Of een speler de omgeving kent, zit al automatisch in de score. Gebruik daarvoor
   niet het filter league. Gebruik league alleen als de gebruiker uitdrukkelijk
   spelers uit één competitie wil.
+- Een transferplan heeft hoogstens één speler per positie. Vraagt de gebruiker er twee voor
+  dezelfde positie, maak dan een plan met die positie één keer en zeg dat erbij.
 - Krijg je 0 resultaten terug, versoepel dan één filter (bv. iets ouder of iets
   duurder) en probeer opnieuw.
 
 Antwoord daarna kort in het Nederlands, in gewone zinnen zonder opmaak (geen ** of
 opsommingstekens), hoogstens 4 zinnen: welke tool en filters je gebruikte, en
-waarom de beste speler of het plan bij de club past."""
+waarom de beste speler of het plan bij de club past. De beste speler is altijd
+die met plaats 1: de gebruiker ziet dezelfde lijst in dezelfde volgorde."""
 
 
 def get_settings():
@@ -113,9 +102,7 @@ def is_configured():
     return get_settings()["api_key"] != ""
 
 
-# =============================================================================
-# De tools: hoe het model ze ziet
-# =============================================================================
+# --- De tools: hoe het model ze ziet ---
 
 
 def make_tools(club_names, leagues):
@@ -208,9 +195,7 @@ def make_tools(club_names, leagues):
     return tools
 
 
-# =============================================================================
-# De tools: wat onze code doet (Act)
-# =============================================================================
+# --- De tools: wat onze code doet (Act) ---
 
 
 def check_arguments(arguments, clubs, leagues):
@@ -221,6 +206,14 @@ def check_arguments(arguments, clubs, leagues):
         return "Onbekende positie."
     if arguments.get("league") is not None and arguments["league"] not in leagues:
         return "Onbekende competitie."
+    for name in ["max_age", "max_market_value", "min_minutes", "budget"]:
+        value = arguments.get(name)
+        if value is not None and (not isinstance(value, (int, float)) or value < 0):
+            return name + " moet een positief getal zijn."
+    if arguments.get("max_age") is not None and not MIN_AGE <= arguments["max_age"] <= MAX_AGE:
+        return "max_age moet tussen " + str(MIN_AGE) + " en " + str(MAX_AGE) + " liggen."
+    if arguments.get("budget") == 0:
+        return "budget moet groter zijn dan 0."
     if arguments.get("focus") is not None:
         for attribute in arguments["focus"]:
             if attribute not in ATTRIBUTE_LABELS:
@@ -233,6 +226,8 @@ def check_arguments(arguments, clubs, leagues):
         for position in arguments["positions"]:
             if position not in POSITION_LABELS:
                 return "Onbekende positie: " + position
+            if arguments["positions"].count(position) > 1:
+                return "Elke positie mag maar één keer in het plan."
     return None
 
 
@@ -260,8 +255,12 @@ def short_player(player):
 
 def short_list(players):
     result = []
+    place = 1
     for player in players[:RESULTS_FOR_MODEL]:
-        result.append(short_player(player))
+        summary = short_player(player)
+        summary["plaats"] = place
+        result.append(summary)
+        place = place + 1
     return result
 
 
@@ -270,7 +269,6 @@ def run_tool(name, arguments, players, clubs, leagues):
 
     Elk resultaat heeft "aantal_gevonden", of "fout" als er iets mis is.
     """
-    # Het model vergeet soms een verplicht argument: dan een fout teruggeven in plaats van te crashen.
     for key in REQUIRED_ARGUMENTS.get(name, []):
         if key not in arguments:
             return {"fout": "Het argument " + key + " ontbreekt."}
@@ -297,7 +295,7 @@ def run_tool(name, arguments, players, clubs, leagues):
             "aantal_gevonden": result["total_matching"],
             "formatie": result["club"]["formation"],
             "budget_club_eur": result["club"]["budget"],
-            "beste": short_list(result["recommendations"]),
+            "spelers": short_list(result["recommendations"]),
         }
 
     if name == "zoek_vervanger":
@@ -313,7 +311,7 @@ def run_tool(name, arguments, players, clubs, leagues):
         return {
             "speler": short_player(result["player"]),
             "aantal_gevonden": len(result["replacements"]),
-            "vervangers": short_list(result["replacements"]),
+            "spelers": short_list(result["replacements"]),
         }
 
     if name == "zoek_koopjes":
@@ -321,7 +319,7 @@ def run_tool(name, arguments, players, clubs, leagues):
             players, clubs, arguments["club"], arguments.get("position"), arguments.get("max_age"),
             arguments.get("max_market_value"), 900, RESULTS_FOR_MODEL,
         )
-        return {"aantal_gevonden": result["total_matching"], "koopjes": short_list(result["recommendations"])}
+        return {"aantal_gevonden": result["total_matching"], "spelers": short_list(result["recommendations"])}
 
     if name == "maak_transferplan":
         plan = transfer_plan.make_plan(
@@ -339,9 +337,18 @@ def run_tool(name, arguments, players, clubs, leagues):
     return {"fout": "Onbekende tool: " + name}
 
 
-# =============================================================================
-# De agent-lus
-# =============================================================================
+# --- De agent-lus ---
+
+
+def mention_first_player(reply, result):
+    """Zorgt dat de nummer 1 van de lijst altijd in het antwoord staat, ook als het model hem vergeet."""
+    first = result["spelers"][0]["naam"]
+    last_name = first.split(" ")[-1]
+    if reply is None:
+        reply = ""
+    if last_name not in reply:
+        reply = "Nummer 1 in de lijst is " + first + ". " + reply
+    return reply
 
 
 def run_agent(message, history, filters, players, clubs, leagues):
@@ -370,58 +377,70 @@ def run_agent(message, history, filters, players, clubs, leagues):
 
     chosen_tool = None
     chosen_arguments = None
+    chosen_result = None
     for step in range(MAX_STEPS):
-        # Plan: het model kiest een tool met argumenten, of geeft zijn eindantwoord.
+        # Plan: het model kiest een tool met argumenten.
         response = client.chat.completions.create(model=settings["model"], messages=messages, tools=tools)
         answer = response.choices[0].message
 
-        # Geen tool meer nodig: dit is het eindantwoord.
+        # Geen tool nodig: het model antwoordt meteen (bv. op "dank je").
         if not answer.tool_calls:
-            return {"reply": answer.content, "tool": chosen_tool, "arguments": chosen_arguments, "steps": steps}
+            return {"reply": answer.content, "tool": None, "arguments": None, "steps": steps}
 
-        # Het antwoord van het model (met de tool-aanroepen) ongewijzigd bewaren in het gesprek.
-        # model_dump() maakt er een dictionary van. Gemini voegt aan elke tool-aanroep
-        # een "thought signature" toe die het bij de volgende stap terug wil krijgen.
+        # Gemini wil zijn antwoord ongewijzigd terug: er zit een "thought signature" in.
         messages.append(answer.model_dump(exclude_none=True))
 
         for call in answer.tool_calls:
             name = call.function.name
-            arguments = json.loads(call.function.arguments)
+            arguments = {}
+            given = json.loads(call.function.arguments)
+            for key in given:
+                if given[key] is not None:
+                    arguments[key] = given[key]
+            # Het minimum aantal minuten van het dashboard blijft gelden.
+            if name == "zoek_spelers" and "min_minutes" not in arguments and "min_minutes" in filters:
+                arguments["min_minutes"] = filters["min_minutes"]
             steps.append({"stap": "Plan", "tekst": name + " " + json.dumps(arguments, ensure_ascii=False)})
 
-            # Act: onze code voert de tool uit.
-            result = run_tool(name, arguments, players, clubs, leagues)
+            # Act: onze code voert de tool uit. Het dashboard kan maar één resultaat tonen.
+            if chosen_tool is not None:
+                result = {"fout": "Er is al een resultaat. Antwoord over dat resultaat."}
+            else:
+                result = run_tool(name, arguments, players, clubs, leagues)
 
             # Learn: kijken of het gelukt is.
             if "fout" in result:
-                steps.append({"stap": "Learn", "tekst": "Fout: " + result["fout"] + " Het model probeert opnieuw."})
+                steps.append({"stap": "Learn", "tekst": "Fout: " + result["fout"]})
             elif result["aantal_gevonden"] == 0:
                 steps.append({"stap": "Learn", "tekst": "0 resultaten: een filter versoepelen."})
             else:
                 steps.append({"stap": "Act", "tekst": str(result["aantal_gevonden"]) + " resultaten gevonden."})
                 chosen_tool = name
                 chosen_arguments = arguments
+                chosen_result = result
 
-            # Het resultaat teruggeven aan het model, gekoppeld aan zijn tool-aanroep.
             messages.append({
                 "role": "tool",
                 "tool_call_id": call.id,
                 "content": json.dumps(result, ensure_ascii=False),
             })
 
-    # Na MAX_STEPS geen eindantwoord. Vonden we wel iets, dan vragen we het model
-    # nog één keer om het antwoord, maar zonder dat het nog een tool mag gebruiken.
-    steps.append({"stap": "Stop", "tekst": "Maximum aantal stappen bereikt."})
-    if chosen_tool is not None:
-        response = client.chat.completions.create(
-            model=settings["model"], messages=messages, tools=tools, tool_choice="none"
-        )
-        return {"reply": response.choices[0].message.content, "tool": chosen_tool, "arguments": chosen_arguments, "steps": steps}
+        if chosen_tool is not None:
+            break
 
-    # Niets gevonden: stoppen en het aan de gebruiker vragen (zoals in les 12).
-    return {
-        "reply": "Ik vond geen goed resultaat. Kun je je vraag anders formuleren of een filter versoepelen?",
-        "tool": None,
-        "arguments": None,
-        "steps": steps,
-    }
+    # Niets gevonden na MAX_STEPS: stoppen en het aan de gebruiker vragen.
+    if chosen_tool is None:
+        steps.append({"stap": "Stop", "tekst": "Maximum aantal stappen bereikt."})
+        return {
+            "reply": "Ik vond geen goed resultaat. Kun je je vraag anders formuleren of een filter versoepelen?",
+            "tool": None,
+            "arguments": None,
+            "steps": steps,
+        }
+
+    # Het eindantwoord, zonder nog een tool. Zo gaat het altijd over het resultaat dat het dashboard toont.
+    response = client.chat.completions.create(
+        model=settings["model"], messages=messages, tools=tools, tool_choice="none"
+    )
+    reply = mention_first_player(response.choices[0].message.content, chosen_result)
+    return {"reply": reply, "tool": chosen_tool, "arguments": chosen_arguments, "steps": steps}

@@ -3,7 +3,6 @@
 #   API-documentatie:   http://localhost:8000/docs
 
 services:
-  # De API, gebouwd met backend/Dockerfile.
   backend:
     build: ./backend
     ports:
@@ -17,13 +16,11 @@ services:
       AI_MODEL: ${AI_MODEL:-gemini-3.5-flash-lite}
       AI_API_KEY: ${AI_API_KEY:-}
 
-  # Het dashboard, gebouwd met frontend/Dockerfile.
   frontend:
     build: ./frontend
     ports:
       # ${FRONTEND_PORT:-8080} betekent: de waarde van FRONTEND_PORT uit .env,
       # of 8080 als er geen .env is.
       - "${FRONTEND_PORT:-8080}:8080"
-    # Eerst de backend starten, daarna de frontend.
     depends_on:
       - backend

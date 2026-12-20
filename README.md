@@ -149,7 +149,7 @@ Alle parameters zijn optioneel:
 |---|---|
 | `position` | `GK`, `CB`, `FB`, `DM`, `CM`, `AM`, `W` of `ST` |
 | `league` | Naam van de competitie, bv. `Jupiler Pro League` |
-| `max_age` | Maximale leeftijd |
+| `max_age` | Maximale leeftijd (15 tot 50) |
 | `max_market_value` | Maximale marktwaarde in euro |
 | `min_minutes` | Minimum aantal gespeelde minuten dit seizoen |
 | `limit` | Aantal aanbevelingen, 1 tot 50 (standaard 10) |
@@ -297,7 +297,9 @@ AI-vak (les 12):
 
 Daarna legt het model in een paar zinnen uit wat het deed. Het dashboard opent
 de tab van de gekozen tool en zet de argumenten in de velden, zodat je ziet
-wat de agent deed en zelf kan bijsturen.
+wat de agent deed en zelf kan bijsturen. Het antwoord gaat altijd over de lijst
+die het dashboard toont: zodra een tool iets vindt stopt het zoeken en de
+nummer 1 van die lijst staat altijd in het antwoord.
 
 | Vraag | Tool die de agent kiest |
 |---|---|

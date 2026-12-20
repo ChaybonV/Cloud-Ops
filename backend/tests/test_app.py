@@ -1,19 +1,4 @@
-# -------------------------
-# Tests voor de backend.
-#
-# Deel 1 test de baseline (recommender.py) met zelfgemaakte testspelers.
-# Deel 2 test de personalisatie (personalisation.py), ook met testspelers.
-# Deel 3 test de API (main.py) met de echte dataset.
-# Deel 4 test de AI-modellen uit het AI-vak: KNN, beslissingsboom,
-#        neuraal netwerk en genetisch algoritme.
-# Deel 5 test de tools van de agent (agent.py), zonder het taalmodel.
-#
-# pytest voert elke functie uit waarvan de naam begint met "test_".
-# "assert" betekent: controleer dat dit klopt. Klopt het niet, dan faalt de test.
-# Bv. "assert result["count"] == 10" -> het aantal moet 10 zijn.
-#
-# Uitvoeren in de map backend:  python -m pytest
-# -------------------------
+# Uitvoeren in de map backend: python -m pytest
 
 from fastapi.testclient import TestClient
 
@@ -32,9 +17,7 @@ from app.personalisation import (
 from app.recommender import ATTRIBUTE_LABELS, POSITION_LABELS, ROLE_PROFILES, recommend, role_score
 
 
-# =============================================================================
-# Deel 1: de logica (recommender.py)
-# =============================================================================
+# --- Deel 1: de logica (recommender.py) ---
 
 
 def make_player(player_id, position, level):
@@ -55,7 +38,6 @@ def make_player(player_id, position, level):
     return player
 
 
-# Vier testspelers met een bekende score, zodat we de uitkomst kunnen voorspellen.
 st_weak = make_player("st-weak", "ST", 60)
 st_weak["age"] = 21
 st_weak["market_value_eur"] = 1_000_000
@@ -143,9 +125,7 @@ def test_limit_beperkt_de_lijst_maar_niet_het_totaal():
     assert total == 4
 
 
-# =============================================================================
-# Deel 2: de personalisatie (personalisation.py)
-# =============================================================================
+# --- Deel 2: de personalisatie (personalisation.py) ---
 
 
 def test_leest_verdedigers_en_spitsen_uit_een_formatie():
@@ -159,6 +139,7 @@ def test_controleert_of_een_formatie_geldig_is():
     assert not is_valid_formation("3-5-3")  # 11 spelers
     assert not is_valid_formation("drie-vijf-twee")
     assert not is_valid_formation("442")
+    assert not is_valid_formation("0-5-5")
 
 
 def test_profielen_per_formatie_tellen_op_tot_1():
@@ -299,9 +280,7 @@ def test_baseline_plaats_klopt_met_de_baseline_lijst():
             assert player["baseline_rank"] == places[player["id"]]
 
 
-# =============================================================================
-# Deel 3: de API (main.py)
-# =============================================================================
+# --- Deel 3: de API (main.py) ---
 
 # De TestClient roept de API aan zonder dat de server moet draaien.
 # Deze tests gebruiken de echte dataset uit data/players.json.
@@ -355,6 +334,8 @@ def test_weigert_ongeldige_parameters():
         "league=Bestaat niet",
         "max_age=oud",
         "max_age=5",
+        "max_age=-5",
+        "max_age=51",
         "max_market_value=-1",
         "min_minutes=-1",
     ]
@@ -483,9 +464,7 @@ def test_transferplan_past_in_het_budget():
     assert client.get(too_many).status_code == 422
 
 
-# =============================================================================
-# Deel 4: de AI-modellen uit het AI-vak
-# =============================================================================
+# --- Deel 4: de AI-modellen uit het AI-vak ---
 
 
 def test_knn_afstand_is_euclidisch():
@@ -576,9 +555,7 @@ def test_te_duur_plan_krijgt_een_lagere_fitness():
     assert transfer_plan.calculate_fitness([0], candidates, budget=10) < 80
 
 
-# =============================================================================
-# Deel 5: de tools van de agent (agent.py), zonder het taalmodel
-# =============================================================================
+# --- Deel 5: de tools van de agent (agent.py), zonder het taalmodel ---
 
 
 def test_agent_zonder_sleutel_geeft_503(monkeypatch):
@@ -601,8 +578,8 @@ def test_tool_zoekt_gepersonaliseerd():
     result = agent.run_tool("zoek_spelers", arguments, players, clubs, leagues)
 
     assert result["aantal_gevonden"] > 0
-    assert len(result["beste"]) <= agent.RESULTS_FOR_MODEL
-    for player in result["beste"]:
+    assert len(result["spelers"]) <= agent.RESULTS_FOR_MODEL
+    for player in result["spelers"]:
         assert player["leeftijd"] <= 23
 
 
@@ -619,7 +596,6 @@ def test_tools_vervanger_koopjes_en_transferplan():
 
 
 def test_tool_geeft_een_fout_bij_ongeldige_argumenten():
-    # Learn: een fout gaat terug naar het model, zodat het opnieuw kan proberen.
     wrong = [
         ("zoek_spelers", {"club": "Bestaat niet"}),
         ("zoek_spelers", {"club": "Union Saint-Gilloise", "position": "XX"}),
@@ -627,6 +603,10 @@ def test_tool_geeft_een_fout_bij_ongeldige_argumenten():
         ("zoek_spelers", {"club": "Union Saint-Gilloise", "formation": "5-5-5"}),
         ("zoek_vervanger", {"player_name": "Bestaat Helemaal Niet"}),
         ("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": [], "budget": 5}),
+        ("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": ["CB", "CB"], "budget": 5}),
+        ("zoek_spelers", {"club": "Union Saint-Gilloise", "max_age": -5}),
+        ("zoek_spelers", {"club": "Union Saint-Gilloise", "max_age": "jong"}),
+        ("zoek_koopjes", {"club": "Union Saint-Gilloise", "max_market_value": -1}),
         # Een verplicht argument ontbreekt.
         ("zoek_spelers", {"position": "ST"}),
         ("zoek_koopjes", {}),
@@ -634,6 +614,32 @@ def test_tool_geeft_een_fout_bij_ongeldige_argumenten():
     ]
     for name, arguments in wrong:
         assert "fout" in agent.run_tool(name, arguments, players, clubs, leagues)
+
+
+def test_agent_en_dashboard_tonen_dezelfde_nummer_1():
+    tool = agent.run_tool(
+        "zoek_koopjes", {"club": "Union Saint-Gilloise", "position": "ST", "max_market_value": 2_000_000},
+        players, clubs, leagues,
+    )
+    url = "/api/bargains?club=Union Saint-Gilloise&position=ST&max_market_value=2000000"
+    dashboard = client.get(url).json()
+
+    assert tool["spelers"][0]["plaats"] == 1
+    assert tool["spelers"][0]["naam"] == dashboard["recommendations"][0]["name"]
+
+
+def test_nummer_1_staat_altijd_in_het_antwoord():
+    result = {"spelers": [{"naam": "Nicolò Barella"}]}
+
+    assert agent.mention_first_player("Barella past goed.", result) == "Barella past goed."
+    assert agent.mention_first_player("Fred past goed.", result).startswith("Nummer 1 in de lijst is Nicolò Barella.")
+
+
+def test_weigert_een_lege_of_te_lange_vraag(monkeypatch):
+    monkeypatch.setenv("AI_API_KEY", "test")
+
+    assert client.post("/api/agent", json={"message": "  "}).status_code == 422
+    assert client.post("/api/agent", json={"message": "a" * 501}).status_code == 422
 
 
 def test_tool_meldt_0_spelers():
@@ -644,7 +650,6 @@ def test_tool_meldt_0_spelers():
 
 
 def test_dashboard_mag_de_api_aanroepen():
-    # Het dashboard draait op een ander adres; de API moet dat toelaten (CORS).
     response = client.get("/api/options", headers={"Origin": "http://localhost:8080"})
 
     assert response.headers["access-control-allow-origin"] == "*"

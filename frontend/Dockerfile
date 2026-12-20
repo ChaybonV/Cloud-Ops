@@ -1,6 +1,5 @@
 # Container voor de frontend: het dashboard (HTML, CSS en JavaScript).
 
-# Basis: dezelfde kleine Python-versie als de backend.
 FROM python:3.13-slim
 
 WORKDIR /app

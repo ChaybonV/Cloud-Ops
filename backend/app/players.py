@@ -2,8 +2,6 @@ import json
 
 from app import position_tree, value_model
 
-# De paden naar de data, vanaf de map backend.
-# De server start altijd vanuit die map (lokaal én in de Docker-container).
 PLAYERS_FILE = "data/players.json"
 MODELS_FILE = "data/models.json"
 
