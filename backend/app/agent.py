@@ -34,7 +34,7 @@ REQUIRED_ARGUMENTS = {
     "zoek_spelers": ["club"],
     "zoek_vervanger": ["player_name"],
     "zoek_koopjes": ["club"],
-    "maak_transferplan": ["club", "positions", "budget"],
+    "maak_transferplan": ["club", "positions"],
 }
 
 SYSTEM_PROMPT = """Je bent een scoutingsassistent voor voetbalclubs. Je hebt vier tools:
@@ -182,10 +182,13 @@ def make_tools(club_names, leagues):
                     "items": {"type": "string", "enum": list(POSITION_LABELS)},
                     "description": "De posities, hoogstens 4, bv. [\"FB\", \"AM\", \"ST\"].",
                 },
-                "budget": {"type": "integer", "description": "Het totale budget in euro."},
+                "budget": {
+                    "type": "integer",
+                    "description": "Het totale budget in euro. Alleen invullen als de gebruiker een bedrag noemt.",
+                },
                 "max_age": max_age,
             },
-            "required": ["club", "positions", "budget"],
+            "required": ["club", "positions"],
         },
     }
 
@@ -323,12 +326,13 @@ def run_tool(name, arguments, players, clubs, leagues):
 
     if name == "maak_transferplan":
         plan = transfer_plan.make_plan(
-            players, clubs, arguments["club"], arguments["positions"], arguments["budget"], arguments.get("max_age")
+            players, clubs, arguments["club"], arguments["positions"], arguments.get("budget"), arguments.get("max_age")
         )
         if isinstance(plan, str):
             return {"fout": plan}
         return {
             "aantal_gevonden": len(plan["players"]),
+            "budget_eur": plan["budget"],
             "binnen_budget": plan["within_budget"],
             "totale_kost_eur": plan["total_cost"],
             "spelers": short_list(plan["players"]),

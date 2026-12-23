@@ -172,7 +172,7 @@
             <legend>Posities</legend>
             <div id="plan-positions" class="checks"></div>
           </fieldset>
-          <label>Totaal budget (mln €)<input id="plan-budget" type="number" min="0.5" max="1000" step="any" value="12" required></label>
+          <label>Totaal budget (mln €)<input id="plan-budget" type="number" min="0.5" max="1000" step="any" placeholder="budget club × posities"></label>
           <label>Max. leeftijd<input id="plan-age" type="number" min="15" max="50" placeholder="bv. 27"></label>
           <button id="plan-button" type="submit" class="button">Maak het plan</button>
         </form>
@@ -364,11 +364,15 @@
 
       // Controleert alle getallen in een formulier met de min en max uit de HTML.
       // Klopt er iets niet, dan tonen we een melding en laden we niets.
+      // Terwijl je nog in het veld typt (bv. de 2 van 22), tonen we nog geen melding.
       function numbersAreValid(form) {
         for (const input of form.querySelectorAll("input[type=number]")) {
           if (!input.checkValidity()) {
             // Een aanvraag die nog onderweg is, mag deze melding niet wissen.
             latestRequest = latestRequest + 1;
+            if (document.activeElement === input) {
+              return false;
+            }
             const name = input.parentElement.firstChild.textContent.trim();
             let kind = "een getal";
             if (input.step !== "any") {
@@ -874,7 +878,10 @@
         planButton.disabled = true;
 
         let url = API_URL + "/api/transfer-plan?club=" + encodeURIComponent(currentClub) +
-          "&positions=" + positions.join(",") + "&budget=" + millionsToEuros(planBudget);
+          "&positions=" + positions.join(",");
+        if (planBudget.value !== "") {
+          url = url + "&budget=" + millionsToEuros(planBudget);
+        }
         if (planAge.value !== "") {
           url = url + "&max_age=" + planAge.value;
         }
@@ -1229,6 +1236,9 @@
       }
       for (const input of document.querySelectorAll("input[type=number]")) {
         input.addEventListener("keydown", blockInvalidKeys);
+        input.addEventListener("change", function () {
+          numbersAreValid(input.form);
+        });
       }
       for (const button of document.querySelectorAll(".tab")) {
         button.addEventListener("click", function () {

@@ -180,21 +180,21 @@ def bargains(
 def transfer_plan_endpoint(
     club: str,
     positions: str,
-    budget: int,
+    budget: int | None = None,
     max_age: int | None = None,
     min_minutes: int = 0,
 ):
     """Transferplan (genetisch algoritme): de beste combinatie, één speler per positie, binnen het budget.
 
     positions: posities met komma's, bv. "FB,AM,ST" (hoogstens 4).
-    budget: het totale budget in euro.
+    budget: het totale budget in euro. Zonder budget: het clubbudget maal het aantal posities.
     """
     position_list = positions.split(",")
     if len(position_list) > 4:
         raise HTTPException(422, "Kies hoogstens 4 posities.")
     for position in position_list:
         check_filters(position, None, max_age, None, min_minutes, club)
-    if budget <= 0:
+    if budget is not None and budget <= 0:
         raise HTTPException(422, "budget moet groter zijn dan 0.")
 
     plan = transfer_plan.make_plan(players, clubs, club, position_list, budget, max_age, min_minutes)

@@ -610,7 +610,6 @@ def test_tool_geeft_een_fout_bij_ongeldige_argumenten():
         # Een verplicht argument ontbreekt.
         ("zoek_spelers", {"position": "ST"}),
         ("zoek_koopjes", {}),
-        ("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": ["ST"]}),
     ]
     for name, arguments in wrong:
         assert "fout" in agent.run_tool(name, arguments, players, clubs, leagues)
@@ -640,6 +639,17 @@ def test_weigert_een_lege_of_te_lange_vraag(monkeypatch):
 
     assert client.post("/api/agent", json={"message": "  "}).status_code == 422
     assert client.post("/api/agent", json={"message": "a" * 501}).status_code == 422
+
+
+def test_transferplan_zonder_budget_gebruikt_het_clubbudget():
+    club = club_budget(players, "Union Saint-Gilloise")
+    plan = client.get("/api/transfer-plan?club=Union Saint-Gilloise&positions=FB,ST").json()
+
+    assert plan["budget"] == club * 2
+    assert plan["within_budget"] is True
+
+    result = agent.run_tool("maak_transferplan", {"club": "Union Saint-Gilloise", "positions": ["ST"]}, players, clubs, leagues)
+    assert result["budget_eur"] == club
 
 
 def test_tool_meldt_0_spelers():

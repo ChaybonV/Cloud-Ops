@@ -133,7 +133,7 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
-input:invalid {
+input:invalid:not(:focus) {
   border-color: #d9694f;
 }
 

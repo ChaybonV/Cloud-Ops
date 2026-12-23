@@ -137,7 +137,7 @@ python -m pytest
 | `GET /api/players/search?q=barella` | Spelers zoeken op naam (voor "vervanger zoeken") |
 | `GET /api/replacements?player_id=tm-255942&k=5` | KNN: de k spelers die het meest op deze speler lijken. Optioneel `max_age`, `max_market_value`, `min_minutes`. |
 | `GET /api/bargains?club=Union Saint-Gilloise` | Koopjesradar: spelers die het neurale netwerk minstens 1,5 keer meer waard schat. Optioneel `position`, `max_age`, `max_market_value`, `min_minutes` (standaard 900). |
-| `GET /api/transfer-plan?club=...&positions=FB,AM,ST&budget=12000000` | Genetisch algoritme: één speler per positie (hoogstens 4), samen binnen het budget. Optioneel `max_age`. |
+| `GET /api/transfer-plan?club=...&positions=FB,AM,ST&budget=12000000` | Genetisch algoritme: één speler per positie (hoogstens 4), samen binnen het budget. Zonder `budget`: het clubbudget maal het aantal posities. Optioneel `max_age`. |
 | `POST /api/agent` | Een vraag in gewone taal voor de AI-agent |
 | `GET /api/options` | De keuzes voor de filters: posities, competities, clubs, eigenschappen, of de agent beschikbaar is, en hoe goed de modellen scoren |
 
