@@ -1,21 +1,7 @@
-"""Koopjesradar met een neuraal netwerk (AI-vak, les 10 en les 7).
+"""Koopjesradar met een neuraal netwerk (AI-vak, les 7 en 10).
 
-Het netwerk schat wat een speler waard zou moeten zijn, op basis van zijn
-kwaliteit, leeftijd, speeltijd, productie en de competitie. Is de echte
-marktwaarde veel lager dan de schatting, dan is de speler ondergewaardeerd:
-een koopje. Dat is het idee van "Moneyball".
-
-Het netwerk heeft 2 lagen, zoals in les 10:
-inputs -> verborgen laag (sigmoid) -> één output (sigmoid).
-Eén neuron is hetzelfde als logistische regressie uit les 7.
-
-De output van een sigmoid ligt tussen 0 en 1. Daarom leert het netwerk niet de
-marktwaarde zelf, maar de log10 van de marktwaarde, geschaald naar 0..1. Met
-log10 is het verschil tussen 1 en 2 miljoen even belangrijk als tussen 10 en
-20 miljoen.
-
-Het trainen gebeurt één keer met scripts/train_models.py. De gewichten en de
-schaal worden bewaard in data/models.json.
+Het netwerk schat de marktwaarde: inputs -> verborgen laag -> één output. Een
+sigmoid geeft 0 tot 1, daarom leert het de log10 van de marktwaarde, geschaald naar 0..1.
 """
 
 import math
@@ -25,13 +11,10 @@ from app.recommender import role_score
 
 HIDDEN = 6  # aantal neuronen in de verborgen laag
 
-# De namen van de inputs, in deze volgorde.
 INPUTS = ["rolscore", "leeftijd", "minuten", "productie", "competitie"]
 
 
-# =============================================================================
-# De kenmerken van een speler (de inputs)
-# =============================================================================
+# --- De kenmerken van een speler (de inputs) ---
 
 
 def league_levels(players):
@@ -67,9 +50,7 @@ def scale(value, low, high):
     return (value - low) / (high - low)
 
 
-# =============================================================================
-# Het netwerk (les 10)
-# =============================================================================
+# --- Het netwerk (les 10) ---
 
 
 def sigmoid(z):
@@ -133,9 +114,7 @@ def new_network(inputs, seed):
     return network
 
 
-# =============================================================================
-# Trainen en voorspellen
-# =============================================================================
+# --- Trainen en voorspellen ---
 
 
 def make_model(players):

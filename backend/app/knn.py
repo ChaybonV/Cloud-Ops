@@ -1,14 +1,4 @@
-"""Vervanger zoeken met KNN, k dichtste buren (AI-vak, les 5).
-
-Een club verliest een speler, of wil iemand zoals hem maar jonger of
-goedkoper. Elke speler is een punt met een coördinaat per eigenschap. De
-vervangers zijn de k spelers die het dichtst bij dat punt liggen.
-
-Zoals in les 5:
-1. Normalize: elke eigenschap schalen naar 0..1 met (waarde - min) / (max - min).
-2. Distance: de euclidische afstand, de wortel van de som van (p[i] - q[i])².
-3. Sorteren op afstand en de k dichtste nemen.
-"""
+"""Vervanger zoeken met KNN, k dichtste buren (AI-vak, les 5)."""
 
 import math
 
@@ -38,7 +28,7 @@ def find_min_max(players, features):
 
 
 def normalize(player, features, lows, highs):
-    """Schaalt de eigenschappen van één speler naar 0..1."""
+    """Schaalt de eigenschappen van één speler naar 0..1: (waarde - min) / (max - min)."""
     point = []
     for i in range(len(features)):
         point.append((player[features[i]] - lows[i]) / (highs[i] - lows[i]))
@@ -93,7 +83,6 @@ def find_replacements(players, player_id, k=5, max_age=None, max_market_value=No
         point = normalize(player, features, lows, highs)
         neighbours.append({"player": player, "distance": distance(target_point, point)})
 
-    # Sorteren op afstand, de dichtste eerst, en de k eersten houden.
     neighbours.sort(key=get_distance)
 
     # De grootst mogelijke afstand: alle eigenschappen 1 verschillend. Zo maken we er een % van.

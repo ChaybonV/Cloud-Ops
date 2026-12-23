@@ -11,12 +11,10 @@ on: push
 env:
   BACKEND_IMAGE: ghcr.io/chaybonv/football-scout-backend
   FRONTEND_IMAGE: ghcr.io/chaybonv/football-scout-frontend
-  # Waar de app op Azure staat.
   RESOURCE_GROUP: rg-football-scout
 
 jobs:
   test-en-build:
-    # GitHub start hiervoor een lege Linux-machine.
     runs-on: ubuntu-latest
 
     # Wat deze pipeline mag: de code lezen en images opslaan in GitHub Container Registry.
@@ -30,7 +28,6 @@ jobs:
       - name: Code ophalen
         uses: actions/checkout@v7
 
-      # Kant-en-klare stap van GitHub: installeert Python.
       - name: Python installeren
         uses: actions/setup-python@v7
         with:

@@ -33,7 +33,6 @@
             <span>Club</span>
             <input id="club" type="text" list="club-options" placeholder="Typ een club, bv. Brugge" autocomplete="off">
           </label>
-          <!-- Een zon in het donkere thema, een maan in het lichte thema. De CSS toont er telkens één. -->
           <button id="theme-button" class="theme-button" type="button">
             <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <circle cx="12" cy="12" r="4.5"></circle>
@@ -44,10 +43,6 @@
             </svg>
           </button>
         </div>
-        <!--
-          Een datalist geeft suggesties terwijl je typt in een invulveld met list="...".
-          De keuzes vullen we in de JavaScript met de gegevens van de API.
-        -->
         <datalist id="club-options"></datalist>
         <datalist id="position-options"></datalist>
         <datalist id="league-options"></datalist>
@@ -58,6 +53,7 @@
         <input
           id="agent-input"
           type="text"
+          maxlength="500"
           placeholder="Vraag de scout, bv. een aanvallende middenvelder jonger dan 23, onder 5 miljoen, creatief. Wij spelen 3-5-2."
         >
         <button id="agent-button" type="submit">Vraag de scout</button>
@@ -77,7 +73,7 @@
           <p class="muted small hint">
             De score voor de club = 0,7 × tactiek (rolprofiel volgens de formatie) + 0,2 × speelstijl
             (cosine met de eigen spelers) + 0,1 × omgeving (kent de competitie), elk van 0 tot 100.
-            Tactiek bepaalt wie goed genoeg is tussen spelers van een vergelijkbaar niveau geven
+            Tactiek bepaalt wie goed genoeg is. Tussen spelers van een vergelijkbaar niveau geven
             stijl en omgeving de doorslag.
           </p>
           <div id="agent-answer" class="agent-answer is-hidden">
@@ -95,7 +91,6 @@
         </div>
       </section>
 
-      <!-- De vier tools. Elke tab is een model uit het AI-vak. -->
       <nav class="tabs" aria-label="Tools">
         <button class="tab is-active" type="button" data-tab="shortlist">Shortlist</button>
         <button class="tab" type="button" data-tab="replacement">Vervanger zoeken</button>
@@ -111,8 +106,8 @@
           <label>Positie<input id="position" type="text" list="position-options" placeholder="alle posities" autocomplete="off"></label>
           <label>Competitie<input id="league" type="text" list="league-options" placeholder="alle competities" autocomplete="off"></label>
           <label>Max. leeftijd<input id="max-age" type="number" min="15" max="50" placeholder="bv. 23"></label>
-          <label>Max. marktwaarde (mln €)<input id="max-value" type="number" min="0" step="0.5" placeholder="budget club"></label>
-          <label>Min. minuten<input id="min-minutes" type="number" min="0" step="100" value="900" placeholder="geen"></label>
+          <label>Max. marktwaarde (mln €)<input id="max-value" type="number" min="0" max="500" step="any" placeholder="budget club"></label>
+          <label>Min. minuten<input id="min-minutes" type="number" min="0" max="5000" value="900" placeholder="geen"></label>
         </form>
         <div class="list-head">
           <span id="shortlist-count" class="muted"></span>
@@ -145,7 +140,7 @@
             <input id="replacement-search" type="text" placeholder="Typ een naam, bv. Barella" autocomplete="off">
           </label>
           <label>Max. leeftijd<input id="replacement-age" type="number" min="15" max="50" placeholder="bv. 25"></label>
-          <label>Max. marktwaarde (mln €)<input id="replacement-value" type="number" min="0" step="0.5" placeholder="bv. 10"></label>
+          <label>Max. marktwaarde (mln €)<input id="replacement-value" type="number" min="0" max="500" step="any" placeholder="bv. 10"></label>
         </form>
         <div id="replacement-suggestions" class="suggestions"></div>
         <div id="replacement-list" class="list"></div>
@@ -161,6 +156,7 @@
         <form id="bargain-filters" class="filters">
           <label>Positie<input id="bargain-position" type="text" list="position-options" placeholder="alle posities" autocomplete="off"></label>
           <label>Max. leeftijd<input id="bargain-age" type="number" min="15" max="50" placeholder="bv. 25"></label>
+          <label>Max. marktwaarde (mln €)<input id="bargain-value" type="number" min="0" max="500" step="any" placeholder="budget club"></label>
         </form>
         <div id="bargain-list" class="list"></div>
       </section>
@@ -176,7 +172,7 @@
             <legend>Posities</legend>
             <div id="plan-positions" class="checks"></div>
           </fieldset>
-          <label>Totaal budget (mln €)<input id="plan-budget" type="number" min="1" step="0.5" value="12"></label>
+          <label>Totaal budget (mln €)<input id="plan-budget" type="number" min="0.5" max="1000" step="any" placeholder="budget club × posities"></label>
           <label>Max. leeftijd<input id="plan-age" type="number" min="15" max="50" placeholder="bv. 27"></label>
           <button id="plan-button" type="submit" class="button">Maak het plan</button>
         </form>
@@ -189,16 +185,9 @@
       </footer>
     </main>
 
-    <!--
-      De JavaScript van het dashboard. Ze staat onderaan de pagina, zodat alle
-      HTML-elementen hierboven al bestaan als de code ze zoekt.
-    -->
     <script>
-      // -------------------------
-      // Instellingen
-      // -------------------------
+      // --- Instellingen ---
 
-      // Het adres van de API (de backend-container).
       // Online staat de backend op Azure. Open je het dashboard op je eigen pc
       // (localhost), dan gebruiken we de backend die lokaal op poort 8000 draait.
       let API_URL = "https://scout-backend.yellowdune-90943d99.belgiumcentral.azurecontainerapps.io";
@@ -208,13 +197,10 @@
 
       // De club die bij het openen gekozen is: onze democlub.
       const DEFAULT_CLUB = "Union Saint-Gilloise";
-
       // Hoeveel spelers per lijst.
       const LIMIT = 8;
 
-      // -------------------------
-      // Elementen uit index.html
-      // -------------------------
+      // --- Elementen uit index.html ---
 
       const clubInput = document.querySelector("#club");
       const clubOptions = document.querySelector("#club-options");
@@ -257,7 +243,7 @@
       const personalTitle = document.querySelector("#personal-title");
       const personalList = document.querySelector("#personal-list");
 
-      // Tab 2: vervanger
+      // Tab 2: vervanger zoeken
       const replacementSearch = document.querySelector("#replacement-search");
       const replacementAge = document.querySelector("#replacement-age");
       const replacementValue = document.querySelector("#replacement-value");
@@ -269,6 +255,7 @@
       const bargainFilters = document.querySelector("#bargain-filters");
       const bargainPositionInput = document.querySelector("#bargain-position");
       const bargainAge = document.querySelector("#bargain-age");
+      const bargainValue = document.querySelector("#bargain-value");
       const bargainList = document.querySelector("#bargain-list");
 
       // Tab 4: transferplan
@@ -279,9 +266,7 @@
       const planButton = document.querySelector("#plan-button");
       const planResult = document.querySelector("#plan-result");
 
-      // -------------------------
-      // De toestand van het dashboard
-      // -------------------------
+      // --- De toestand van het dashboard ---
 
       // Wat de agent koos en niet in de gewone filters past: de focus en de formatie.
       // null = niets gekozen.
@@ -291,7 +276,6 @@
       // Het gesprek met de agent, zodat hij een vorige vraag kan verfijnen.
       const agentHistory = [];
 
-      // Uit /api/options: de namen van de posities, de eigenschappen, de clubs en de competities.
       let positionLabels = {};
       let attributeLabels = {};
       let clubNames = [];
@@ -300,17 +284,13 @@
       // De laatst gekozen geldige club. Terwijl je typt ("Brug…") blijft deze club gebruikt.
       let currentClub = DEFAULT_CLUB;
 
-      // De speler waarvoor we een vervanger zoeken ({ id, name }), of null.
       let replacementPlayer = null;
 
       // De tab die nu open staat.
       let activeTab = "shortlist";
 
-      // -------------------------
-      // Hulpfuncties
-      // -------------------------
+      // --- Hulpfuncties ---
 
-      // Maakt een HTML-element met tekst en hangt het aan een ander element.
       function addTextElement(parent, tagName, className, text) {
         const element = document.createElement(tagName);
         element.className = className;
@@ -332,7 +312,6 @@
         return score.toFixed(1).replace(".", ",");
       }
 
-      // Voegt een suggestie toe aan een datalist.
       function addSuggestion(datalist, value) {
         const option = document.createElement("option");
         option.value = value;
@@ -355,7 +334,6 @@
         return null;
       }
 
-      // Zet een positiecode in een positieveld, als leesbare naam. Geen code -> leeg veld.
       function setPosition(input, code) {
         if (code) {
           input.value = positionLabels[code];
@@ -364,12 +342,10 @@
         }
       }
 
-      // Is de competitie leeg of een bestaande competitie? (Nog aan het typen = nee.)
       function leagueIsValid() {
         return leagueInput.value === "" || leagueNames.includes(leagueInput.value);
       }
 
-      // Toont een melding (laden, fout, niets gevonden). Lege tekst = melding verbergen.
       function showMessage(text) {
         message.textContent = text;
         if (text === "") {
@@ -379,7 +355,6 @@
         }
       }
 
-      // Zet een veld uit een formulier om naar een getal voor de URL, of "" als het leeg is.
       function millionsToEuros(input) {
         if (input.value === "") {
           return "";
@@ -387,12 +362,49 @@
         return String(Math.round(Number(input.value) * 1000000));
       }
 
-      // Haalt gegevens op van de API. Gaat het mis, dan geven we de foutmelding door.
+      // Controleert alle getallen in een formulier met de min en max uit de HTML.
+      // Klopt er iets niet, dan tonen we een melding en laden we niets.
+      // Terwijl je nog in het veld typt (bv. de 2 van 22), tonen we nog geen melding.
+      function numbersAreValid(form) {
+        for (const input of form.querySelectorAll("input[type=number]")) {
+          if (!input.checkValidity()) {
+            // Een aanvraag die nog onderweg is, mag deze melding niet wissen.
+            latestRequest = latestRequest + 1;
+            if (document.activeElement === input) {
+              return false;
+            }
+            const name = input.parentElement.firstChild.textContent.trim();
+            let kind = "een getal";
+            if (input.step !== "any") {
+              kind = "een geheel getal";
+            }
+            showMessage(name + ": vul " + kind + " in van " + input.min.replace(".", ",") + " tot " + input.max + ".");
+            return false;
+          }
+        }
+        return true;
+      }
+
+      // Houdt tekens tegen die niet in een positief getal horen, zoals het minteken.
+      function blockInvalidKeys(event) {
+        if (["-", "+", "e", "E"].includes(event.key)) {
+          event.preventDefault();
+        }
+      }
+
+      // De foutmelding van de API. Bij een verkeerd type stuurt FastAPI een lijst in plaats van tekst.
+      function errorText(result) {
+        if (typeof result.detail === "string") {
+          return result.detail;
+        }
+        return "ongeldige invoer.";
+      }
+
       async function fetchJson(url) {
         const response = await fetch(url);
         const result = await response.json();
         if (!response.ok) {
-          throw new Error(result.detail);
+          throw new Error(errorText(result));
         }
         return result;
       }
@@ -401,9 +413,7 @@
       // aankomen dan een nieuw; met het volgnummer tonen we alleen het antwoord op de laatste aanvraag.
       let latestRequest = 0;
 
-      // -------------------------
-      // De formatie op het veld
-      // -------------------------
+      // --- De formatie op het veld ---
 
       // Tekent de formatie, bv. "3-4-2-1": de doelman links, dan elke linie naar rechts.
       function drawPitch(formation) {
@@ -446,7 +456,6 @@
         }
       }
 
-      // Vult het clubdossier met de gegevens uit een gepersonaliseerd antwoord van de API.
       function showClub(club, squad) {
         clubName.textContent = club.name;
         clubLeague.textContent = club.league + " · " + club.country;
@@ -472,9 +481,7 @@
           club.formation + " · " + club.defenders + " verdedigers, " + club.strikers + " spits(en) · " + source;
       }
 
-      // -------------------------
-      // Een rij in een lijst
-      // -------------------------
+      // --- Een rij in een lijst ---
 
       // Een klein balkje van 0 tot 100, met een label ervoor.
       function addBar(parent, label, value) {
@@ -488,7 +495,6 @@
         parent.append(row);
       }
 
-      // Maakt één rij: rangnummer, naam, gegevens, labels en rechts een score.
       // side is wat rechts komt: { big: "69,5", small: "score" }.
       function makeRow(player, rank, chips, side) {
         const row = document.createElement("article");
@@ -524,7 +530,6 @@
         return row;
       }
 
-      // De labels die bij elke speler kunnen horen: koopje en positie-advies.
       function modelChips(player) {
         const chips = [];
         if (player.is_bargain) {
@@ -538,7 +543,6 @@
         return chips;
       }
 
-      // Een gepersonaliseerde speler: met de baseline-plaats, de omgeving en de opbouw van de score.
       function personalRow(player, rank) {
         const chips = [];
         if (player.baseline_rank === null) {
@@ -555,7 +559,6 @@
 
         const row = makeRow(player, rank, chips, { big: formatScore(player.score), small: "score voor de club" });
 
-        // De opbouw: klik op de rij om ze te tonen of te verbergen.
         const details = document.createElement("div");
         details.className = "row-details is-hidden";
         addBar(details, "Tactiek (formatie)", player.score_parts.tactic);
@@ -572,16 +575,12 @@
         return row;
       }
 
-      // Een speler uit de baseline: alleen zijn rolscore.
       function baselineRow(player, rank) {
         return makeRow(player, rank, [], { big: formatScore(player.score), small: "rolscore" });
       }
 
-      // -------------------------
-      // Tab 1: de shortlist
-      // -------------------------
+      // --- Tab 1: de shortlist ---
 
-      // Bouwt de URL voor de shortlist. Met withClub = true de gepersonaliseerde lijst.
       function buildShortlistUrl(withClub) {
         let url = API_URL + "/api/recommendations?limit=" + LIMIT;
 
@@ -615,8 +614,7 @@
       }
 
       async function loadShortlist() {
-        // Nog aan het typen ("Vleugel…")? Dan wachten tot er een geldige keuze staat.
-        if (positionCode(positionInput) === null || !leagueIsValid()) {
+        if (positionCode(positionInput) === null || !leagueIsValid() || !numbersAreValid(shortlistFilters)) {
           return;
         }
         latestRequest = latestRequest + 1;
@@ -673,9 +671,7 @@
         }
       }
 
-      // -------------------------
-      // Tab 2: vervanger zoeken (KNN)
-      // -------------------------
+      // --- Tab 2: vervanger zoeken (KNN) ---
 
       // Bij het typen: spelers voorstellen waarvan de naam past.
       async function suggestPlayers() {
@@ -713,6 +709,10 @@
       async function loadReplacements() {
         if (replacementPlayer === null) {
           replacementList.innerHTML = "";
+          showMessage("");
+          return;
+        }
+        if (!numbersAreValid(replacementFilters)) {
           return;
         }
         latestRequest = latestRequest + 1;
@@ -760,13 +760,11 @@
         }
       }
 
-      // -------------------------
-      // Tab 3: koopjesradar (neuraal netwerk)
-      // -------------------------
+      // --- Tab 3: koopjesradar (neuraal netwerk) ---
 
       async function loadBargains() {
         const position = positionCode(bargainPositionInput);
-        if (position === null) {
+        if (position === null || !numbersAreValid(bargainFilters)) {
           return;
         }
         latestRequest = latestRequest + 1;
@@ -779,6 +777,9 @@
         }
         if (bargainAge.value !== "") {
           url = url + "&max_age=" + bargainAge.value;
+        }
+        if (bargainValue.value !== "") {
+          url = url + "&max_market_value=" + millionsToEuros(bargainValue);
         }
 
         try {
@@ -811,11 +812,8 @@
         }
       }
 
-      // -------------------------
-      // Tab 4: transferplan (genetisch algoritme)
-      // -------------------------
+      // --- Tab 4: transferplan (genetisch algoritme) ---
 
-      // De aangevinkte posities, bv. ["FB", "AM", "ST"].
       function checkedPositions() {
         const positions = [];
         for (const box of planPositions.querySelectorAll("input")) {
@@ -826,7 +824,6 @@
         return positions;
       }
 
-      // Tekent hoe de beste en de gemiddelde fitness evolueren per generatie.
       function drawHistory(parent, history) {
         const svg = "http://www.w3.org/2000/svg";
         const chart = document.createElementNS(svg, "svg");
@@ -871,6 +868,9 @@
           showMessage("Kies 1 tot 4 posities.");
           return;
         }
+        if (!numbersAreValid(planForm)) {
+          return;
+        }
 
         latestRequest = latestRequest + 1;
         const thisRequest = latestRequest;
@@ -878,7 +878,10 @@
         planButton.disabled = true;
 
         let url = API_URL + "/api/transfer-plan?club=" + encodeURIComponent(currentClub) +
-          "&positions=" + positions.join(",") + "&budget=" + millionsToEuros(planBudget);
+          "&positions=" + positions.join(",");
+        if (planBudget.value !== "") {
+          url = url + "&budget=" + millionsToEuros(planBudget);
+        }
         if (planAge.value !== "") {
           url = url + "&max_age=" + planAge.value;
         }
@@ -926,13 +929,12 @@
             return;
           }
           showMessage("Het plan kon niet worden gemaakt: " + error.message);
+        } finally {
+          planButton.disabled = false;
         }
-        planButton.disabled = false;
       }
 
-      // -------------------------
-      // Tabs
-      // -------------------------
+      // --- Tabs ---
 
       // Toont één tab en laadt de gegevens ervan.
       function openTab(name) {
@@ -960,9 +962,7 @@
         }
       }
 
-      // -------------------------
-      // De AI-agent
-      // -------------------------
+      // --- De AI-agent ---
 
       // De filters die nu op het dashboard staan, zoals de agent ze verwacht.
       function currentFilters() {
@@ -979,10 +979,12 @@
         if (maxValueInput.value !== "") {
           filters.max_market_value = Number(millionsToEuros(maxValueInput));
         }
+        if (minMinutesInput.value !== "") {
+          filters.min_minutes = Number(minMinutesInput.value);
+        }
         return filters;
       }
 
-      // Zet een getal in een veld, of maakt het veld leeg.
       function setNumber(input, value) {
         if (value === undefined || value === null) {
           input.value = "";
@@ -991,7 +993,6 @@
         }
       }
 
-      // Zet een bedrag in euro in een veld in miljoen, of maakt het veld leeg.
       function setMillions(input, euros) {
         if (euros === undefined || euros === null) {
           input.value = "";
@@ -1032,6 +1033,7 @@
         } else if (tool === "zoek_koopjes") {
           setPosition(bargainPositionInput, args.position);
           setNumber(bargainAge, args.max_age);
+          setMillions(bargainValue, args.max_market_value);
           openTab("bargains");
         } else if (tool === "maak_transferplan") {
           for (const box of planPositions.querySelectorAll("input")) {
@@ -1044,7 +1046,6 @@
         }
       }
 
-      // Toont de focus en de formatie die de agent koos, bv. "Focus: Spelinzicht, Dribbelen".
       function showAgentWishes() {
         const parts = [];
         if (agentFocus !== null) {
@@ -1065,11 +1066,10 @@
         }
       }
 
-      // Stuurt een vraag naar de agent.
       async function askAgent(event) {
         event.preventDefault();
         const question = agentInput.value.trim();
-        if (question === "") {
+        if (question === "" || !numbersAreValid(shortlistFilters)) {
           return;
         }
 
@@ -1079,7 +1079,6 @@
         agentSteps.innerHTML = "";
 
         try {
-          // POST: we sturen gegevens mee in de body, als JSON.
           const response = await fetch(API_URL + "/api/agent", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1087,7 +1086,7 @@
           });
           const result = await response.json();
           if (!response.ok) {
-            throw new Error(result.detail);
+            throw new Error(errorText(result));
           }
 
           agentReply.textContent = result.reply;
@@ -1098,7 +1097,6 @@
             agentSteps.append(item);
           }
 
-          // Het gesprek onthouden voor de volgende vraag.
           agentHistory.push({ role: "user", content: question });
           agentHistory.push({ role: "assistant", content: result.reply });
           agentInput.value = "";
@@ -1112,18 +1110,21 @@
         agentButton.disabled = false;
       }
 
+      // Wijzig je zelf een filter of de club, dan hoort het oude antwoord niet meer bij de lijst.
+      function hideAgentAnswer() {
+        agentAnswer.classList.add("is-hidden");
+      }
+
       function clearAgentWishes() {
+        hideAgentAnswer();
         agentFocus = null;
         agentFormation = null;
         showAgentWishes();
         loadShortlist();
       }
 
-      // -------------------------
-      // Starten
-      // -------------------------
+      // --- Starten ---
 
-      // Vult de keuzelijsten met de gegevens van de API.
       async function loadOptions() {
         const options = await fetchJson(API_URL + "/api/options");
         positionLabels = options.positions;
@@ -1131,7 +1132,6 @@
         clubNames = options.clubs;
         leagueNames = options.leagues;
 
-        // De suggesties voor de invulvelden.
         for (const club of options.clubs) {
           addSuggestion(clubOptions, club);
         }
@@ -1140,7 +1140,6 @@
         for (const code in options.positions) {
           addSuggestion(positionOptions, options.positions[code]);
 
-          // Een vinkje per positie voor het transferplan.
           const label = document.createElement("label");
           label.className = "check";
           const box = document.createElement("input");
@@ -1177,6 +1176,7 @@
       function chooseClub() {
         if (clubNames.includes(clubInput.value)) {
           currentClub = clubInput.value;
+          hideAgentAnswer();
           loadActiveTab();
         }
       }
@@ -1188,8 +1188,7 @@
         }
       }
 
-      // Licht of donker (donker is de standaard). Het pictogram wisselt via de CSS,
-      // hier zetten we alleen de tekst die je ziet als je met de muis over de knop gaat.
+      // Licht of donker (donker is de standaard). Het pictogram wisselt via de CSS
       const themeButton = document.getElementById("theme-button");
 
       function showThemeButton() {
@@ -1212,13 +1211,11 @@
         showThemeButton();
       }
 
-      // Wat er gebeurt als je iets aanklikt of invult.
       themeButton.addEventListener("click", switchTheme);
       showThemeButton();
       clubInput.addEventListener("input", chooseClub);
       clubInput.addEventListener("change", restoreClub);
       clubInput.addEventListener("focus", function () {
-        // Het veld leegmaken bij het aanklikken, zodat je meteen alle suggesties ziet en kan typen.
         clubInput.value = "";
       });
       clubInput.addEventListener("blur", restoreClub);
@@ -1234,6 +1231,15 @@
       planForm.addEventListener("submit", loadPlan);
       agentForm.addEventListener("submit", askAgent);
       agentClear.addEventListener("click", clearAgentWishes);
+      for (const form of [shortlistFilters, replacementFilters, bargainFilters, planForm]) {
+        form.addEventListener("input", hideAgentAnswer);
+      }
+      for (const input of document.querySelectorAll("input[type=number]")) {
+        input.addEventListener("keydown", blockInvalidKeys);
+        input.addEventListener("change", function () {
+          numbersAreValid(input.form);
+        });
+      }
       for (const button of document.querySelectorAll(".tab")) {
         button.addEventListener("click", function () {
           openTab(button.dataset.tab);

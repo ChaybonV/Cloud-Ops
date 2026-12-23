@@ -1,21 +1,12 @@
 """Transferplan met een genetisch algoritme (AI-vak, les 3).
 
-De vraag: "Ik zoek een speler voor elk van deze posities en heb samen zoveel
-budget. Welke combinatie is het beste?" Er zijn te veel combinaties om ze
-allemaal te proberen, dus laten we een populatie van plannen evolueren.
-
-- Chromosoom: één gekozen kandidaat per positie, bv. [3, 0, 7] = de 4e
-  kandidaat voor de eerste positie, de 1e voor de tweede, de 8e voor de derde.
-- Fitness: de som van de gepersonaliseerde scores. Te duur? Dan daalt de
-  fitness, hoe meer over budget hoe lager.
-- Elke generatie: de beste plannen blijven (elitisme), ouders worden gekozen
-  met een roulettewiel (Selection), ze maken kinderen (Crossover) en soms
-  verandert er een gen (Mutation). Zoals in les 3.
+Een plan (chromosoom) is één kandidaat per positie, bv. [3, 0, 7]. De fitness is
+de som van de scores; een plan boven het budget krijgt een lagere fitness.
 """
 
 import random
 
-from app.personalisation import recommend_for_club
+from app.personalisation import club_budget, recommend_for_club
 
 POPULATION_SIZE = 40
 GENERATIONS = 60
@@ -125,7 +116,6 @@ def run(candidates, budget, seed=7):
             new_population.append(mutation(child2, candidates, rnd))
         population = new_population[:POPULATION_SIZE]
 
-    # Het beste plan van de laatste generatie.
     best_plan = population[0]
     best_fitness = calculate_fitness(best_plan, candidates, budget)
     for plan in population:
@@ -150,12 +140,15 @@ def get_fitness(item):
     return item["fitness"]
 
 
-def make_plan(players, clubs, club_name, positions, budget, max_age=None, min_minutes=0):
+def make_plan(players, clubs, club_name, positions, budget=None, max_age=None, min_minutes=0):
     """Zoekt per positie de beste gepersonaliseerde kandidaten en laat het algoritme kiezen.
 
     Elke kandidaat past afzonderlijk in het budget. Geeft het plan terug, of een
     foutmelding (tekst) als er voor een positie geen kandidaten zijn.
     """
+    if budget is None:
+        budget = club_budget(players, club_name) * len(positions)
+
     candidates = []
     for position in positions:
         result = recommend_for_club(players, clubs, club_name, position, None, max_age, budget, min_minutes, CANDIDATES)

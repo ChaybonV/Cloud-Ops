@@ -1,9 +1,4 @@
-"""De logica van de baseline: posities, rolprofielen en de rolscore.
-
-Een rolprofiel zegt welke eigenschappen tellen voor een positie en hoe zwaar
-(de gewichten tellen op tot 1). De profielen zijn voor elke club gelijk: dit
-is de niet-gepersonaliseerde baseline.
-"""
+"""De baseline: rolprofielen per positie en de rolscore, voor elke club gelijk."""
 
 POSITION_LABELS = {
     "GK": "Doelman",
@@ -110,6 +105,10 @@ ROLE_PROFILES = {
 DEFAULT_LIMIT = 10
 MAX_LIMIT = 50
 
+# De leeftijden die een filter mag hebben.
+MIN_AGE = 15
+MAX_AGE = 50
+
 
 def role_score(player):
     """Berekent de rolscore (0-100) van een speler.
@@ -119,13 +118,11 @@ def role_score(player):
     """
     profile = ROLE_PROFILES[player["position"]]
 
-    # Voor elke eigenschap: waarde x gewicht.
     parts = []
     for attribute in profile:
         weight = profile[attribute]
         parts.append(player[attribute] * weight)
 
-    # sum() telt kommagetallen nauwkeuriger op dan zelf optellen in de lus.
     score = sum(parts)
     return round(score, 1)
 

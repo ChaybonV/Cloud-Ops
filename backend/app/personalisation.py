@@ -1,30 +1,11 @@
 """De gepersonaliseerde aanbevelingen: elke club krijgt een eigen lijst.
 
-De baseline (recommender.py) geeft elke club dezelfde lijst. Hier telt de club
-mee, via drie onderdelen en een budget:
+De score (0-100) bestaat uit drie delen:
+1. Tactiek (0,7): de rolscore, met gewichten die passen bij de formatie van de club.
+2. Speelstijl (0,2): cosine similarity met de spelers die de club nu heeft (AI-vak, les 8).
+3. Omgeving (0,1): kent de speler de competitie of het land al?
 
-1. Tactiek (70%): de rolscore, maar met gewichten die passen bij de formatie
-   van de club. Speelt een club met drie centrale verdedigers, dan moeten de
-   spelers op de flank bv. meer lopen en meer voorzetten geven.
-2. Speelstijl (20%): cosine similarity, zoals bij de recommenders uit het
-   AI-vak (les 8). We vergelijken de vorm van het profiel van een speler met
-   dat van de spelers die de club nu al heeft op die positie. De vorm, niet
-   het niveau: waarin is hij sterker en waarin zwakker dan zijn eigen
-   gemiddelde?
-3. Omgeving (10%): speelde de speler al in de competitie van de club, of komt
-   hij uit hetzelfde land? Dan is de kans groter dat hij zich snel aanpast.
-   Een nieuwe omgeving is een kleiner risico, geen uitsluiting.
-
-Elk onderdeel is een score van 0 tot 100. De gewichten 70/20/10 gaan over die
-scores. In de praktijk liggen de tactiekscores van de kandidaten dicht bij
-elkaar (meestal 70 tot 85), terwijl stijl en omgeving veel verder uiteenlopen.
-Tactiek bepaalt dus vooral wie goed genoeg is; tussen spelers van een
-vergelijkbaar niveau geven stijl en omgeving de doorslag. Gemeten bij vier
-clubs: tactiek ± 35-40%, stijl ± 35-40%, omgeving ± 25% van de verschillen.
-
-Budget: zonder maximale marktwaarde gebruiken we het budget van de club, het
-gemiddelde van haar vijf duurste spelers. Een club koopt zelden iemand die
-duurder is dan haar eigen sterkhouders.
+Zonder maximale marktwaarde geldt het budget van de club.
 """
 
 import math
@@ -38,9 +19,8 @@ from app.recommender import (
     recommend,
 )
 
-# De gewichten van de drie scores (samen 1). Omdat de tactiekscores dicht bij
-# elkaar liggen, wegen stijl en omgeving in de rangschikking zwaarder door dan
-# deze getallen doen vermoeden (zie de uitleg bovenaan).
+# De gewichten van de drie scores (samen 1). De tactiekscores liggen dicht bij elkaar,
+# dus in de rangschikking wegen stijl en omgeving zwaarder door dan 0,2 en 0,1.
 TACTIC_WEIGHT = 0.7
 STYLE_WEIGHT = 0.2
 ENVIRONMENT_WEIGHT = 0.1
@@ -96,7 +76,6 @@ THREE_AT_THE_BACK_PROFILES = {
 }
 
 # Ander profiel voor een spits als de club met twee spitsen speelt (formatie eindigt op 2).
-# Een spits speelt dan samen met een partner: kracht en samenspel tellen meer.
 TWO_STRIKERS_PROFILE = {
     "finishing": 0.25,
     "positioning": 0.2,
@@ -107,7 +86,6 @@ TWO_STRIKERS_PROFILE = {
     "pace": 0.1,
 }
 
-# De eigenschappen waarmee we de speelstijl vergelijken.
 GOALKEEPER_STYLE = ["gk_diving", "gk_handling", "gk_kicking", "gk_positioning", "reactions"]
 OUTFIELD_STYLE = []
 for attribute in ATTRIBUTE_LABELS:
@@ -115,9 +93,7 @@ for attribute in ATTRIBUTE_LABELS:
         OUTFIELD_STYLE.append(attribute)
 
 
-# =============================================================================
-# De club: formatie en budget
-# =============================================================================
+# --- De club: formatie en budget ---
 
 
 def describe_formation(formation):
@@ -133,7 +109,7 @@ def is_valid_formation(formation):
         return False
     total = 0
     for part in parts:
-        if not part.isdigit():
+        if not part.isdecimal() or int(part) == 0:
             return False
         total = total + int(part)
     return total == 10
@@ -152,9 +128,7 @@ def club_budget(players, club_name):
     return round(sum(top) / len(top), -5)
 
 
-# =============================================================================
-# 1. Tactiek: rolprofielen die passen bij de formatie
-# =============================================================================
+# --- 1. Tactiek: rolprofielen die passen bij de formatie ---
 
 
 def formation_profile(position, formation, focus=None):
@@ -164,17 +138,14 @@ def formation_profile(position, formation, focus=None):
     """
     shape = describe_formation(formation)
 
-    # Begin met het profiel van de baseline en vervang het als de formatie dat vraagt.
     profile = ROLE_PROFILES[position]
     if shape["defenders"] != 4 and position in THREE_AT_THE_BACK_PROFILES:
         profile = THREE_AT_THE_BACK_PROFILES[position]
     if shape["strikers"] == 2 and position == "ST":
         profile = TWO_STRIKERS_PROFILE
 
-    # Een kopie, zodat we de originele profielen niet aanpassen.
     profile = dict(profile)
 
-    # Focus: elke gekozen eigenschap krijgt extra gewicht.
     if focus is not None:
         allowed = style_attributes(position)
         for attribute in focus:
@@ -197,9 +168,7 @@ def tactic_score(player, profile):
     return round(sum(parts), 1)
 
 
-# =============================================================================
-# 2. Speelstijl: cosine similarity met de eigen spelers van de club
-# =============================================================================
+# --- 2. Speelstijl: cosine similarity met de eigen spelers van de club ---
 
 
 def style_attributes(position):
@@ -220,7 +189,6 @@ def position_averages(players):
             if player["position"] == position:
                 group.append(player)
 
-        # Niemand op deze positie: dan valt er niets te berekenen.
         if len(group) == 0:
             continue
 
@@ -279,7 +247,6 @@ def club_style(players, club_name, position, averages):
             if player["club"] == club_name and player["position"] == look_at:
                 vectors.append(style_vector(player, position, averages))
         if len(vectors) > 0:
-            # Per eigenschap het gemiddelde van alle spelers van de club.
             result = []
             for i in range(len(vectors[0])):
                 total = 0
@@ -302,9 +269,7 @@ def style_score(player, position, club_vector, averages):
     return round((similarity + 1) / 2 * 100, 1)
 
 
-# =============================================================================
-# 3. Omgeving: kent de speler de competitie of het land?
-# =============================================================================
+# --- 3. Omgeving: kent de speler de competitie of het land? ---
 
 
 def environment_score(player, club):
@@ -319,9 +284,7 @@ def environment_score(player, club):
     return 30.0
 
 
-# =============================================================================
-# Alles samen
-# =============================================================================
+# --- Alles samen ---
 
 
 def get_score(result):
@@ -398,7 +361,7 @@ def recommend_for_club(
     else:
         formation_from_data = False
 
-    # Stap 1: de plaats van elke speler in de baseline, precies zoals de baseline-kolom ze toont: met de filters van de gebruiker, zonder het budget van de club en met alle clubs.
+    # Stap 1: de plaats in de baseline, met dezelfde filters als de baseline-kolom (dus zonder clubbudget).
     baseline = recommend(players, position, league, max_age, max_market_value, min_minutes, len(players))
     baseline_rank = {}
     rank = 1
@@ -430,7 +393,6 @@ def recommend_for_club(
         club_vectors[code] = club_style(players, club_name, code, averages)
 
     # Stap 4: per speler de drie onderdelen en de totale score.
-    # De rol is de gezochte positie, of anders zijn eigen positie.
     results = []
     for player in candidates:
         role = player["position"]

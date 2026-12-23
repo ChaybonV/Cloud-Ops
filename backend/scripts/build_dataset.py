@@ -1,23 +1,8 @@
-"""Bouwt data/players.json uit twee open datasets, als ETL (zoals in Data Engineering).
+"""Bouwt data/players.json uit EA Sports FC 26 en Transfermarkt, als ETL.
 
-Uitvoeren vanuit de map backend (pandas moet geïnstalleerd zijn):
+Uitvoeren vanuit de map backend (met pandas): python scripts/build_dataset.py
 
-    pip install pandas
-    python scripts/build_dataset.py
-
-- EA Sports FC 26: individuele eigenschappen per speler (0-100).
-- Transfermarkt: marktwaarde, leeftijd, club en cijfers van seizoen 2025/26,
-  de competities waarin een speler vroeger speelde (sinds 2012) en de
-  formatie die elke club dit seizoen het vaakst speelde.
-
-De bronbestanden staan in data/bronnen/ (zie de README voor waar ze vandaan
-komen). Een speler komt in de dataset als hij in beide bronnen staat met
-dezelfde naam en een passende leeftijd.
-
-De functie main onderaan volgt de drie stappen van ETL:
-1. Extract: de bronbestanden inlezen.
-2. Transform: filteren, optellen en de twee bronnen koppelen.
-3. Load: het resultaat wegschrijven naar data/players.json.
+De bronbestanden staan in data/bronnen/ (zie de README).
 """
 
 import json
@@ -25,7 +10,6 @@ import unicodedata
 
 import pandas as pd
 
-# Paden vanaf de map backend (daar start je het script).
 SOURCE_FOLDER = "data/bronnen/"
 OUTPUT_FILE = "data/players.json"
 
@@ -117,9 +101,7 @@ GOALKEEPER_ATTRIBUTES = {
 }
 
 
-# =============================================================================
-# Hulpfuncties
-# =============================================================================
+# --- Hulpfuncties ---
 
 
 def normalise(name):
@@ -127,7 +109,6 @@ def normalise(name):
     # Accenten losmaken van de letters en daarna weggooien: é -> e.
     name = unicodedata.normalize("NFKD", name)
     name = name.encode("ascii", "ignore").decode()
-    # Kleine letters, streepjes worden spaties, dubbele spaties verdwijnen.
     name = name.lower().replace("-", " ")
     words = name.split()
     return " ".join(words)
@@ -148,9 +129,7 @@ def age_on_reference_date(date_of_birth):
     return age
 
 
-# =============================================================================
-# Transform
-# =============================================================================
+# --- Transform ---
 
 
 def season_totals(appearances):
@@ -158,16 +137,12 @@ def season_totals(appearances):
 
     Geeft een tabel terug met per speler: minutes_played, goals, assists, matches.
     """
-    # Enkel wedstrijden uit onze competities en uit dit seizoen.
     season = appearances[appearances["competition_id"].isin(LEAGUES.keys())]
     season = season[(season["date"] >= SEASON_START) & (season["date"] <= SEASON_END)]
 
-    # Per speler de minuten, doelpunten en assists optellen.
     totals = season.groupby("player_id")[["minutes_played", "goals", "assists"]].sum()
-    # Het aantal rijen per speler = het aantal wedstrijden.
     totals["matches"] = season.groupby("player_id").size()
 
-    # player_id terug een gewone kolom maken, zodat we er later op kunnen koppelen.
     return totals.reset_index()
 
 
@@ -177,7 +152,6 @@ def leagues_played(appearances):
     Geeft een dictionary terug: player_id -> lijst met namen van competities.
     """
     played = appearances[appearances["competition_id"].isin(LEAGUES.keys())]
-    # Per speler elke competitie maar één keer: unique() verwijdert dubbels.
     codes_per_player = played.groupby("player_id")["competition_id"].unique()
 
     result = {}
@@ -198,7 +172,6 @@ def club_formations(games):
     """
     season = games[(games["date"] >= SEASON_START) & (games["date"] <= SEASON_END)]
 
-    # De thuis- en uitclubs onder elkaar zetten in één tabel met twee kolommen.
     home = season[["home_club_name", "home_club_formation"]].copy()
     home.columns = ["club", "formation"]
     away = season[["away_club_name", "away_club_formation"]].copy()
@@ -207,7 +180,6 @@ def club_formations(games):
 
     result = {}
     for club, rows in both.groupby("club"):
-        # value_counts() sorteert van vaakst naar minst vaak: de eerste wint.
         most_used = rows["formation"].value_counts().index[0]
         result[club] = most_used
     return result
@@ -216,14 +188,10 @@ def club_formations(games):
 def usable_transfermarkt_players(tm_players, totals):
     """Houdt de Transfermarkt-spelers over die we kunnen gebruiken."""
     players = tm_players
-    # Speelde dit seizoen in onze competities.
     players = players[players["player_id"].isin(totals["player_id"])]
-    # Speelt nu bij een club uit onze competities.
     players = players[players["current_club_domestic_competition_id"].isin(LEAGUES.keys())]
-    # Marktwaarde en geboortedatum zijn ingevuld.
     players = players.dropna(subset=["market_value_in_eur", "date_of_birth"])
 
-    # .copy(): een eigen kopie, zodat we er kolommen aan mogen toevoegen.
     players = players.copy()
     players["age"] = players["date_of_birth"].apply(age_on_reference_date)
     players["match_name"] = players["name"].apply(normalise)
@@ -252,7 +220,6 @@ def link_players(tm_players, ea_players):
     naam en een passende leeftijd. Bij twee of meer weten we niet welke de
     juiste is, en laten we de speler weg.
     """
-    # Alle combinaties met dezelfde (genormaliseerde) naam.
     linked = tm_players.merge(ea_players, on="match_name", how="inner")
 
     # De EA-leeftijd dateert van de start van het seizoen: de speler is daar
@@ -260,15 +227,12 @@ def link_players(tm_players, ea_players):
     difference = linked["age"] - linked["Age"]
     linked = linked[(difference == 0) | (difference == 1)]
 
-    # Alleen spelers die precies één keer voorkomen.
     counts = linked["player_id"].value_counts()
     unique_ids = counts[counts == 1].index
     return linked[linked["player_id"].isin(unique_ids)]
 
 
-# =============================================================================
-# Load
-# =============================================================================
+# --- Load ---
 
 
 def build_record(row, history):
@@ -278,13 +242,10 @@ def build_record(row, history):
     """
     position = POSITION_GROUPS[row["Position"]]
 
-    # Een lege cel is in pandas "NaN"; in de dataset zetten we dan een lege tekst.
     nationality = row["country_of_citizenship"]
     if pd.isna(nationality):
         nationality = ""
 
-    # int(...) maakt van de getallen uit pandas gewone Python-getallen,
-    # anders kan json ze niet wegschrijven.
     record = {
         "id": "tm-" + str(row["player_id"]),
         "name": row["name"],
@@ -301,7 +262,6 @@ def build_record(row, history):
         "leagues_played": history[row["player_id"]],
     }
 
-    # De eigenschappen uit EA toevoegen. Doelmannen hebben andere kolommen.
     if position == "GK":
         columns = GOALKEEPER_ATTRIBUTES
     else:
@@ -339,7 +299,6 @@ def write_dataset(records, clubs):
         "club_count": len(clubs),
     }
 
-    # "w" overschrijft het bestand: de oude inhoud verdwijnt.
     file = open(OUTPUT_FILE, "w", encoding="utf-8", newline="\n")
     file.write("{\n")
     file.write('"meta": ' + json.dumps(meta, ensure_ascii=False) + ",\n")
@@ -348,13 +307,11 @@ def write_dataset(records, clubs):
     for record in records:
         number = number + 1
         line = json.dumps(record, ensure_ascii=False)
-        # Na elke speler komt een komma, behalve na de laatste.
         if number < len(records):
             line = line + ","
         file.write(line + "\n")
     file.write("],\n")
 
-    # De clubs, alfabetisch. Ook hier komt na elke club een komma, behalve na de laatste.
     file.write('"clubs": {\n')
     names = sorted(clubs)
     number = 0
@@ -369,9 +326,7 @@ def write_dataset(records, clubs):
     file.close()
 
 
-# =============================================================================
-# Het script
-# =============================================================================
+# --- Het script ---
 
 
 def main():

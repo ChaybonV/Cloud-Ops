@@ -1,6 +1,5 @@
 # Container voor de backend: de API in Python (FastAPI).
 
-# Basis: een kleine Linux-versie waar Python al op staat.
 FROM python:3.13-slim
 
 # Alle commando's hieronder gebeuren in de map /app in de container.
