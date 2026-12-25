@@ -26,7 +26,7 @@ voorbeeldclub.
 
 ## 3. Timesheet
 
-Vul per werkmoment in wat gepland was, wat er gebeurd is en hoeveel uren het
+Ingevuld per werkmoment in wat gepland was, wat er gebeurd is en hoeveel uren het
 kostte.
 
 | Datum | Gepland | Gedaan | Uren |

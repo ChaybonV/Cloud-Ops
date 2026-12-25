@@ -2,7 +2,11 @@
 .vscode/
 __pycache__/
 .pytest_cache/
+
 .env
+
+Voorbereiding-vragen-jury.md
+Eindpresentatie.pptx
 
 # Bronbestanden bewaar je zelf
 backend/data/bronnen/
