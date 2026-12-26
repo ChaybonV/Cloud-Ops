@@ -5,7 +5,7 @@
 Een recommendation engine voor scouting en spelersrekrutering in het voetbal.
 
 Kies een club, en de app helpt je scouten met vier tools. Elke tool is een
-techniek uit het AI-vak, die we zelf in Python geprogrammeerd hebben:
+techniek uit het AI-vak die ik zelf in Python geprogrammeerd heb:
 
 | Tool | Wat | Techniek |
 |---|---|---|
@@ -224,7 +224,7 @@ club krijgt elke speler een score die uit drie delen bestaat:
 | Onderdeel | Gewicht | Wat |
 |---|---|---|
 | Tactiek | 70% | De rolscore, met gewichten die passen bij de formatie van de club. Bij drie centrale verdedigers (bv. 3-4-1-2) tellen bij de flankspelers uithouding en voorzetten zwaarder, bij twee spitsen tellen kracht en samenspel zwaarder. Met `focus` krijgen gekozen eigenschappen extra gewicht. |
-| Speelstijl | 20% | **Cosine similarity**, zoals bij de recommenders in het AI-vak (les 8). Per speler: waarin is hij sterker of zwakker dan een gemiddelde speler op zijn positie, en daarna gecentreerd op zijn eigen gemiddelde. Zo blijft alleen de **vorm** van zijn profiel over, niet zijn niveau. Dat vergelijken we met dezelfde vorm bij de spelers die de club nu op die positie heeft. Zelfde richting = past bij de stijl van de club. |
+| Speelstijl | 20% | **Cosine similarity**, zoals bij de recommenders in het AI-vak (les 8). Per speler: waarin is hij sterker of zwakker dan een gemiddelde speler op zijn positie, en daarna gecentreerd op zijn eigen gemiddelde. Zo blijft alleen de **vorm** van zijn profiel over, niet zijn niveau. Dat vergelijk ik met dezelfde vorm bij de spelers die de club nu op die positie heeft. Zelfde richting = past bij de stijl van de club. |
 | Omgeving | 10% | 100 als de speler al in de competitie van de club speelde (sinds 2012), 60 als hij uit hetzelfde land komt, anders 30. Een nieuwe omgeving is een risico, geen uitsluiting. |
 
 De drie onderdelen zijn elk een score van 0 tot 100, en de gewichten gaan over
@@ -240,14 +240,14 @@ Club Brugge:
 
 Tactiek bepaalt dus vooral wie goed genoeg is tussen spelers van een
 vergelijkbaar niveau geven stijl en omgeving de doorslag. Dat is bewust zo
-gelaten. Als test hebben we de drie scores eerst herschaald (min-max) zodat
+gelaten. Als test heb ik de drie scores eerst herschaald (min-max) zodat
 tactiek echt 70% weegt. Dan kwamen opnieuw oudere wereldtoppers bovenaan (bv.
 Lewandowski als spits voor Union, Van Dijk als centrale verdediger voor Club
 Brugge) in plaats van spelers die bij de club passen.
 
 - **Formatie:** de formatie die de club dit seizoen het vaakst speelde (bv.
   Union 3-4-1-2, Club Brugge 4-2-3-1, Juventus 3-4-2-1).
-- **Budget:** zonder maximale marktwaarde gebruiken we het gemiddelde van de
+- **Budget:** zonder maximale marktwaarde gebruik ik het gemiddelde van de
   vijf duurste spelers van de club (Union ± €16 mln, Juventus ± €43 mln). Een
   club koopt zelden iemand die duurder is dan haar eigen sterkhouders.
 - **Positie-advies:** zoek je op positie, dan komen ook spelers mee die
@@ -290,7 +290,7 @@ AI-vak (les 12):
    in als JSON (**function calling**), bv. `{"position": "AM", "max_age": 22,
    "focus": ["vision", "short_passing", "dribbling"], "formation": "3-5-2"}`.
    Het model voert zelf niets uit.
-3. **Act:** onze code voert de tool uit (de modellen hierboven) en geeft het
+3. **Act:** mijn code voert de tool uit (de modellen hierboven) en geeft het
    resultaat terug aan het model.
 4. **Learn:** 0 resultaten of een ongeldig argument? Dan past het model zijn
    plan aan (bv. een filter versoepelen) en probeert opnieuw, hoogstens 4 keer.
@@ -308,7 +308,7 @@ nummer 1 van die lijst staat altijd in het antwoord.
 | "Zoek ondergewaardeerde spitsen voor ons." | `zoek_koopjes` |
 | "Een vleugelverdediger, een aanvallende middenvelder en een spits voor samen 12 miljoen." | `maak_transferplan` |
 
-Het denkwerk van de scouting (scores, KNN, netwerk, boom, algoritme) is onze
+Het denkwerk van de scouting (scores, KNN, netwerk, boom, algoritme) is mijn
 eigen code. Het taalmodel vertaalt alleen de vraag naar een tool en legt het
 resultaat uit.
 
@@ -436,7 +436,7 @@ sleutel.
 - **Google Gemini (AI-agent):** gratis plan, zonder betaalgegevens. Google kan
   dus niets aanrekenen: wie over de gratis limiet gaat, krijgt een foutmelding
   (429) en het dashboard vraagt even te wachten. De baseline en de
-  personalisatie werken altijd, want die zijn onze eigen code.
+  personalisatie werken altijd want die zijn mijn eigen code.
 
 ## Data
 

@@ -189,13 +189,13 @@
       // --- Instellingen ---
 
       // Online staat de backend op Azure. Open je het dashboard op je eigen pc
-      // (localhost), dan gebruiken we de backend die lokaal op poort 8000 draait.
+      // (localhost), dan gebruik ik de backend die lokaal op poort 8000 draait.
       let API_URL = "https://scout-backend.yellowdune-90943d99.belgiumcentral.azurecontainerapps.io";
       if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
         API_URL = "http://localhost:8000";
       }
 
-      // De club die bij het openen gekozen is: onze democlub.
+      // De club die bij het openen gekozen is: mijn democlub.
       const DEFAULT_CLUB = "Union Saint-Gilloise";
       // Hoeveel spelers per lijst.
       const LIMIT = 8;
@@ -363,8 +363,8 @@
       }
 
       // Controleert alle getallen in een formulier met de min en max uit de HTML.
-      // Klopt er iets niet, dan tonen we een melding en laden we niets.
-      // Terwijl je nog in het veld typt (bv. de 2 van 22), tonen we nog geen melding.
+      // Klopt er iets niet, dan toon ik een melding en laad ik niets.
+      // Terwijl je nog in het veld typt (bv. de 2 van 22), toon ik nog geen melding.
       function numbersAreValid(form) {
         for (const input of form.querySelectorAll("input[type=number]")) {
           if (!input.checkValidity()) {
@@ -410,7 +410,7 @@
       }
 
       // Elke aanvraag krijgt een volgnummer. Online kan een oud antwoord later
-      // aankomen dan een nieuw; met het volgnummer tonen we alleen het antwoord op de laatste aanvraag.
+      // aankomen dan een nieuw. Met het volgnummer toon ik alleen het antwoord op de laatste aanvraag.
       let latestRequest = 0;
 
       // --- De formatie op het veld ---
@@ -441,7 +441,7 @@
           rows.push(Number(part));
         }
 
-        // Elke linie krijgt een x-positie; de spelers van een linie verdelen we over de hoogte.
+        // Elke linie krijgt een x-positie, de spelers van een linie verdeel ik over de hoogte.
         for (let i = 0; i < rows.length; i++) {
           const x = 30 + i * (230 / (rows.length - 1));
           for (let j = 0; j < rows[i]; j++) {
@@ -860,7 +860,7 @@
 
       async function loadPlan(event) {
         if (event) {
-          // Een formulier herlaadt standaard de pagina; dat willen we niet.
+          // Een formulier herlaadt standaard de pagina, dat wil ik niet.
           event.preventDefault();
         }
         const positions = checkedPositions();

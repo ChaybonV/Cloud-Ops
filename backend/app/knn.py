@@ -85,7 +85,7 @@ def find_replacements(players, player_id, k=5, max_age=None, max_market_value=No
 
     neighbours.sort(key=get_distance)
 
-    # De grootst mogelijke afstand: alle eigenschappen 1 verschillend. Zo maken we er een % van.
+    # De grootst mogelijke afstand: alle eigenschappen 1 verschillend. Zo maak ik er een % van.
     largest = math.sqrt(len(features))
     replacements = []
     for item in neighbours[:k]:

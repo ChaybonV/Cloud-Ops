@@ -1,7 +1,7 @@
 """Transferplan met een genetisch algoritme (AI-vak, les 3).
 
 Een plan (chromosoom) is één kandidaat per positie, bv. [3, 0, 7]. De fitness is
-de som van de scores; een plan boven het budget krijgt een lagere fitness.
+de som van de scores. Een plan boven het budget krijgt een lagere fitness.
 """
 
 import random

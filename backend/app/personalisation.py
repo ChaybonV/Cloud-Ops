@@ -31,7 +31,7 @@ FOCUS_BONUS = 0.15
 # Het budget van een club = het gemiddelde van haar zoveel duurste spelers.
 BUDGET_TOP_PLAYERS = 5
 
-# Heeft een club niemand op een positie, dan vergelijken we met de positie die er
+# Heeft een club niemand op een positie, dan vergelijk ik met de positie die er
 # het dichtst bij ligt. Bv. wingbacks staan in EA FC soms als vleugelspeler.
 NEAREST_POSITION = {
     "GK": "GK",
@@ -238,8 +238,8 @@ def cosine(a, b):
 def club_style(players, club_name, position, averages):
     """De gemiddelde stijl van de spelers die de club nu heeft op die positie.
 
-    Heeft de club niemand op die positie, dan nemen we de positie die er het
-    dichtst bij ligt. Is er dan nog niemand, dan geven we None terug.
+    Heeft de club niemand op die positie, dan neem ik de positie die er het
+    dichtst bij ligt. Is er dan nog niemand, dan geeft de functie None terug.
     """
     for look_at in [position, NEAREST_POSITION[position]]:
         vectors = []
@@ -260,8 +260,8 @@ def club_style(players, club_name, position, averages):
 def style_score(player, position, club_vector, averages):
     """Hoe goed de stijl van de speler past bij de club, van 0 tot 100.
 
-    Cosine geeft een getal van -1 tot 1; dat zetten we om naar 0 tot 100.
-    Kennen we de stijl van de club op die positie niet, dan is het neutraal: 50.
+    Cosine geeft een getal van -1 tot 1. Dat zet ik om naar 0 tot 100.
+    Is de stijl van de club op die positie niet bekend, dan is het neutraal: 50.
     """
     if club_vector is None:
         return 50.0
@@ -349,7 +349,7 @@ def recommend_for_club(
     baseline stond, zodat je het verschil ziet.
 
     formation: geeft de gebruiker zelf een formatie op (bv. "3-5-2"), dan
-    gebruiken we die in plaats van de formatie uit de data.
+    gebruik ik die in plaats van de formatie uit de data.
     use_budget: zonder max_market_value het budget van de club gebruiken.
     """
     club = clubs[club_name]
@@ -375,7 +375,7 @@ def recommend_for_club(
         max_market_value = budget
         budget_used = True
 
-    # Stap 2: filteren. Spelers van de club zelf raden we niet aan.
+    # Stap 2: filteren. Spelers van de club zelf raad ik niet aan.
     candidates = []
     for player in players:
         if player["club"] == club_name:
@@ -412,7 +412,7 @@ def recommend_for_club(
         result["baseline_rank"] = baseline_rank.get(player["id"])
         results.append(result)
 
-    # Stap 5: sorteren op de gepersonaliseerde score; bij gelijke score de goedkoopste eerst.
+    # Stap 5: sorteren op de gepersonaliseerde score, bij gelijke score de goedkoopste eerst.
     results.sort(key=get_market_value)
     results.sort(key=get_score, reverse=True)
 

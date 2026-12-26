@@ -147,7 +147,7 @@ def season_totals(appearances):
 
 
 def leagues_played(appearances):
-    """Zoekt per speler in welke van onze competities hij ooit speelde (alle seizoenen).
+    """Zoekt per speler in welke van mijn 13 competities hij ooit speelde (alle seizoenen).
 
     Geeft een dictionary terug: player_id -> lijst met namen van competities.
     """
@@ -186,7 +186,7 @@ def club_formations(games):
 
 
 def usable_transfermarkt_players(tm_players, totals):
-    """Houdt de Transfermarkt-spelers over die we kunnen gebruiken."""
+    """Houdt de Transfermarkt-spelers over die ik kan gebruiken."""
     players = tm_players
     players = players[players["player_id"].isin(totals["player_id"])]
     players = players[players["current_club_domestic_competition_id"].isin(LEAGUES.keys())]
@@ -199,7 +199,7 @@ def usable_transfermarkt_players(tm_players, totals):
 
 
 def usable_ea_players(ea_players):
-    """Houdt de EA-spelers met een bekende positie over, met enkel de kolommen die we nodig hebben."""
+    """Houdt de EA-spelers met een bekende positie over, met enkel de kolommen die ik nodig heb."""
     columns = ["Name", "Age", "Position"]
     for column in ATTRIBUTES:
         columns.append(column)
@@ -217,13 +217,13 @@ def link_players(tm_players, ea_players):
     """Koppelt elke Transfermarkt-speler aan zijn EA-speler.
 
     Een koppeling telt alleen als er precies één EA-speler is met dezelfde
-    naam en een passende leeftijd. Bij twee of meer weten we niet welke de
-    juiste is, en laten we de speler weg.
+    naam en een passende leeftijd. Bij twee of meer weet ik niet welke de
+    juiste is en laat ik de speler weg.
     """
     linked = tm_players.merge(ea_players, on="match_name", how="inner")
 
     # De EA-leeftijd dateert van de start van het seizoen: de speler is daar
-    # even oud of een jaar jonger dan op onze peildatum.
+    # even oud of een jaar jonger dan op mijn peildatum.
     difference = linked["age"] - linked["Age"]
     linked = linked[(difference == 0) | (difference == 1)]
 
@@ -334,7 +334,7 @@ def main():
     appearances = pd.read_csv(SOURCE_FOLDER + "transfermarkt_appearances.csv.gz")
     games = pd.read_csv(SOURCE_FOLDER + "transfermarkt_games.csv.gz")
     tm_players = pd.read_csv(SOURCE_FOLDER + "transfermarkt_players.csv.gz")
-    # "utf-8-sig": het EA-bestand begint met een onzichtbaar teken dat we overslaan.
+    # "utf-8-sig": het EA-bestand begint met een onzichtbaar teken dat ik oversla.
     ea_players = pd.read_csv(SOURCE_FOLDER + "ea_fc_26_players.csv", encoding="utf-8-sig")
 
     # 2. Transform: filteren, optellen en koppelen.

@@ -1,11 +1,11 @@
 """De AI-agent: zet een vraag in gewone taal om naar de juiste tool (AI-vak, les 12).
 
 Het taalmodel (Google Gemini) voert zelf niets uit. Het kiest een tool en de
-argumenten als JSON (function calling). Onze code voert de tool uit.
+argumenten als JSON (function calling). Mijn code voert de tool uit.
 
 Sense: de vraag en de huidige filters lezen.
 Plan:  het taalmodel kiest een tool en de argumenten.
-Act:   onze code voert de tool uit.
+Act:   mijn code voert de tool uit.
 Learn: bij een fout of 0 resultaten probeert het model opnieuw, tot MAX_STEPS.
 """
 
@@ -26,7 +26,7 @@ MAX_STEPS = 4
 # Hoeveel spelers het model te zien krijgt na een tool.
 RESULTS_FOR_MODEL = 5
 
-# Hoeveel eerdere berichten van het gesprek we meesturen (het geheugen van de agent).
+# Hoeveel eerdere berichten van het gesprek ik meestuur (het geheugen van de agent).
 MAX_HISTORY = 6
 
 # De argumenten die elke tool zeker nodig heeft.
@@ -83,9 +83,9 @@ def get_settings():
 def make_client(settings):
     """Maakt de verbinding met het taalmodel.
 
-    We verbinden altijd via IPv4: op sommige netwerken werkt IPv6 niet, en dan
+    Ik verbind altijd via IPv4: op sommige netwerken werkt IPv6 niet, en dan
     blijft Python hangen. local_address "0.0.0.0" betekent: gebruik een IPv4-adres.
-    timeout: na 60 seconden geven we op in plaats van eindeloos te wachten.
+    timeout: na 60 seconden stopt de aanvraag in plaats van eindeloos te wachten.
     """
     http_client = openai.DefaultHttpxClient(transport=httpx2.HTTPTransport(local_address="0.0.0.0"))
     return OpenAI(
@@ -111,7 +111,7 @@ def make_tools(club_names, leagues):
     Het model leest deze beschrijvingen en kiest een tool. "enum" betekent:
     alleen een van deze waarden is toegelaten.
     """
-    club = {"type": "string", "enum": club_names, "description": "De club waarvoor we zoeken."}
+    club = {"type": "string", "enum": club_names, "description": "De club waarvoor gezocht wordt."}
     position = {
         "type": "string",
         "enum": list(POSITION_LABELS),
@@ -198,7 +198,7 @@ def make_tools(club_names, leagues):
     return tools
 
 
-# --- De tools: wat onze code doet (Act) ---
+# --- De tools: wat mijn code doet (Act) ---
 
 
 def check_arguments(arguments, clubs, leagues):
@@ -406,7 +406,7 @@ def run_agent(message, history, filters, players, clubs, leagues):
                 arguments["min_minutes"] = filters["min_minutes"]
             steps.append({"stap": "Plan", "tekst": name + " " + json.dumps(arguments, ensure_ascii=False)})
 
-            # Act: onze code voert de tool uit. Het dashboard kan maar één resultaat tonen.
+            # Act: mijn code voert de tool uit. Het dashboard kan maar 1 resultaat tonen.
             if chosen_tool is not None:
                 result = {"fout": "Er is al een resultaat. Antwoord over dat resultaat."}
             else:

@@ -13,7 +13,7 @@ FEATURES = [
 ]
 
 MAX_DEPTH = 5     # hoogstens 5 vragen na elkaar
-MIN_SAMPLES = 30  # een groep van minder dan 30 spelers knippen we niet meer
+MIN_SAMPLES = 30  # een groep van minder dan 30 spelers knip ik niet meer
 
 
 # --- Blok 1: hoe zuiver is een groep? (Gini) ---
@@ -103,7 +103,7 @@ def best_split(samples):
 def build(samples, depth):
     """Bouwt de boom, zoals de pseudocode in de cursus.
 
-    Een blad is {"label": "ST"}; een knoop is
+    Een blad is {"label": "ST"}, een knoop is
     {"feature": "tackles", "threshold": 68.5, "left": ..., "right": ...}.
     """
     # Stoppen: de groep is zuiver, de boom is diep genoeg of de groep is te klein.

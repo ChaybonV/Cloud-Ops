@@ -209,7 +209,7 @@ def test_budget_is_het_gemiddelde_van_de_vijf_duurste():
         player["market_value_eur"] = values[i] * 1_000_000
         squad.append(player)
 
-    # (10 + 8 + 6 + 4 + 2) / 5 = 6 miljoen; de zesde telt niet mee.
+    # (10 + 8 + 6 + 4 + 2) / 5 = 6 miljoen. De zesde telt niet mee.
     assert club_budget(squad, "Budget FC") == 6_000_000
 
 
@@ -524,14 +524,14 @@ def test_een_trainstap_brengt_de_output_dichter_bij_het_doel():
 
 
 def test_getraind_netwerk_doet_beter_dan_gokken():
-    # Altijd het gemiddelde gokken zit een factor 3,8 naast; het netwerk veel minder.
+    # Altijd het gemiddelde gokken zit een factor 3,8 naast, het netwerk veel minder.
     assert models["scores"]["value_error_factor_test"] < 2.5
     for player in players[:20]:
         assert player["estimated_value"] > 0
 
 
 def test_genetisch_algoritme_kiest_het_beste_plan_binnen_budget():
-    # Per positie 3 kandidaten; de duurste zijn het best, maar samen te duur.
+    # Per positie 3 kandidaten. De duurste zijn het best, maar samen te duur.
     first = [
         {"id": "a1", "score": 90, "market_value_eur": 10},
         {"id": "a2", "score": 80, "market_value_eur": 5},

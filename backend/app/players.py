@@ -40,7 +40,7 @@ def add_model_predictions(players, models):
 
     - advised_position: de positie volgens de beslissingsboom (doelmannen blijven doelman).
     - estimated_value: de marktwaarde volgens het neurale netwerk.
-    - value_ratio: geschatte waarde / echte waarde. Vanaf 1,5 noemen we hem een koopje.
+    - value_ratio: geschatte waarde / echte waarde. Vanaf 1,5 noem ik hem een koopje.
     """
     for player in players:
         if player["position"] == "GK":

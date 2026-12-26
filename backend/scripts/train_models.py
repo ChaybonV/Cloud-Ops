@@ -2,7 +2,7 @@
 
 Uitvoeren vanuit de map backend: python scripts/train_models.py
 
-Eerst meten we op 20% testspelers die het model niet zag, daarna trainen we op alle spelers.
+Eerst meet ik op 20% testspelers die het model niet zag, daarna train ik op alle spelers.
 """
 
 import json

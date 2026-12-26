@@ -166,18 +166,9 @@ def get_market_value(player):
     return player["market_value_eur"]
 
 
-def recommend(
-    players,
-    position=None,
-    league=None,
-    max_age=None,
-    max_market_value=None,
-    min_minutes=0,
-    limit=DEFAULT_LIMIT,
-):
+def recommend(players, position=None, league=None, max_age=None, max_market_value=None, min_minutes=0, limit=DEFAULT_LIMIT,):
     """Baseline: filter de spelers en rangschik ze op rolscore.
 
-    De score is voor elke gebruiker dezelfde; er is nog geen personalisatie.
     Geeft een dictionary terug met de aanbevelingen en het aantal spelers dat
     aan de filters voldoet.
     """
@@ -188,7 +179,7 @@ def recommend(
             candidates.append(player)
 
     # Stap 2: sorteer op rolscore, van hoog naar laag.
-    # We sorteren eerst op marktwaarde. Daardoor staat bij een gelijke score
+    # Ik sorteer eerst op marktwaarde. Daardoor staat bij een gelijke score
     # de goedkoopste speler eerst.
     candidates.sort(key=get_market_value)
     candidates.sort(key=role_score, reverse=True)
